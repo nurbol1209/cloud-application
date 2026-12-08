@@ -1,0 +1,15 @@
+[Unit]
+Description=Cloud Application LR40 network policy (CLOUDAPP-LR40 in DOCKER-USER)
+After=docker.service network-online.target
+Wants=network-online.target
+Requires=docker.service
+
+[Service]
+Type=oneshot
+EnvironmentFile=-/etc/cloud-application/network-policy.env
+ExecStart=/usr/local/sbin/cloudapp-lr40-network-policy.sh apply
+ExecStop=/usr/local/sbin/cloudapp-lr40-network-policy.sh remove
+RemainAfterExit=yes
+
+[Install]
+WantedBy=multi-user.target

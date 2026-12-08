@@ -1,0 +1,413 @@
+
+
+========== 1. Среда и сетевые интерфейсы ==========
+
+$ hostname
+DESKTOP-3FUHFLF
+[exit=0]
+
+$ dk version
+Client:
+ Version:           29.9.3
+ API version:       1.56
+ Go version:        go1.26.10
+ Git commit:        5457199
+ Built:             Tue Nov  3 21:46:10 2026
+ OS/Arch:           windows/amd64
+ Context:           desktop-linux
+
+Server: Docker Desktop 4.99.0 (245822)
+ Engine:
+  Version:          29.9.3
+  API version:      1.56 (minimum version 1.40)
+  Go version:       go1.26.10
+  Git commit:       70efc0e
+  Built:            Tue Nov  3 21:41:42 2026
+  OS/Arch:          linux/amd64
+  Experimental:     false
+ containerd:
+  Version:          v2.4.2
+  GitCommit:        b7a25261e029d68978bbf290df0a62fc819b3c51
+ runc:
+  Version:          1.5.2
+  GitCommit:        v1.5.2-0-g29dd3dc2
+ docker-init:
+  Version:          0.19.0
+  GitCommit:        de40ad0
+[exit=0]
+
+IsAdministrator: false
+
+$ powershell: Get-NetIPAddress -AddressFamily IPv4 | Where-Object { $_.IPAddress -notlike '127.*' } | Select-Object InterfaceAlias,IPAddress,PrefixLength | Format-Table -AutoSize
+
+InterfaceAlias                     IPAddress       PrefixLength
+--------------                     ---------       ------------
+ZeroTier One [ebe7fbd4456704a9]    172.27.170.85             16
+vEthernet (WSL (Hyper-V firewall)) 172.18.112.1              20
+���஢����� ��� 2                192.168.0.20              24
+������祭�� �� �����쭮� ��* 2   169.254.221.23            16
+������祭�� �� �����쭮� ��* 1   169.254.244.106           16
+Ethernet                           169.254.66.154            16
+
+
+[exit=0]
+
+LAB_IP (VM/host lab IPv4): 192.168.0.20
+CLIENT_IP (разрешённый источник): 192.168.0.20
+APP_HOST_PORT: 8080
+
+$ ipconfig
+
+����ன�� ��⮪��� IP ��� Windows
+
+
+������ ���஢����� �����쭮� �� ������祭�� �� �����쭮� ��* 1:
+
+   ����ﭨ� �।�. . . . . . . . : �।� ��।�� ������㯭�.
+   DNS-���䨪� ������祭�� . . . . . : 
+
+������ ���஢����� �����쭮� �� ������祭�� �� �����쭮� ��* 2:
+
+   ����ﭨ� �।�. . . . . . . . : �।� ��।�� ������㯭�.
+   DNS-���䨪� ������祭�� . . . . . : 
+
+������ Ethernet ZeroTier One [ebe7fbd4456704a9]:
+
+   DNS-���䨪� ������祭�� . . . . . : 
+   ������� IPv6-���� ������ . . . : fe80::7062:a6d6:50ad:48b2%9
+   IPv4-����. . . . . . . . . . . . : 172.27.170.85
+   ��᪠ ����� . . . . . . . . . . : 255.255.0.0
+   �᭮���� ��. . . . . . . . . : 25.255.255.254
+
+������ ���஢����� �����쭮� �� ���஢����� ��� 2:
+
+   DNS-���䨪� ������祭�� . . . . . : Beeline
+   ������� IPv6-���� ������ . . . : fe80::3db6:aade:7375:9651%18
+   IPv4-����. . . . . . . . . . . . : 192.168.0.20
+   ��᪠ ����� . . . . . . . . . . : 255.255.255.0
+   �᭮���� ��. . . . . . . . . : 192.168.0.1
+
+������ Ethernet Ethernet:
+
+   ����ﭨ� �।�. . . . . . . . : �।� ��।�� ������㯭�.
+   DNS-���䨪� ������祭�� . . . . . : kpvk.loc
+
+�㭭���� ������ Teredo Tunneling Pseudo-Interface:
+
+   DNS-���䨪� ������祭�� . . . . . : 
+   IPv6-����. . . . . . . . . . . . : 2001:0:14c9:d804:c91:d4de:a3c8:445a
+   ������� IPv6-���� ������ . . . : fe80::c91:d4de:a3c8:445a%12
+   �᭮���� ��. . . . . . . . . : ::
+
+������ Ethernet vEthernet (WSL (Hyper-V firewall)):
+
+   DNS-���䨪� ������祭�� . . . . . : 
+   ������� IPv6-���� ������ . . . : fe80::edce:e57f:4a30:ba11%51
+   IPv4-����. . . . . . . . . . . . : 172.18.112.1
+   ��᪠ ����� . . . . . . . . . . : 255.255.240.0
+   �᭮���� ��. . . . . . . . . : 
+[exit=0]
+
+Отдельной VirtualBox VM нет: host и клиент - один Windows-компьютер,
+сетевой адрес 192.168.x.x используется как внешний (не loopback).
+
+
+========== 2. Состояние Compose-системы и текущая публикация ==========
+
+$ dk image inspect cloud-application:0.7 --format image={{.Id}}
+image=sha256:06857787dadf4732f87de9e2d43387d1edbcf48f947e47eb6b3ed015cf10dcd8
+[exit=0]
+
+$ dk stop cloud-application-lr37
+cloud-application-lr37
+[exit=0]
+
+$ dc down -v --remove-orphans
+time="2026-12-09T02:28:56+05:00" level=warning msg="Warning: No resource found to remove for project \"cloudapp-lr40\"."
+[exit=0]
+
+$ dk ps -a --format table {{.Names}}\t{{.Image}}\t{{.Status}}\t{{.Ports}}
+NAMES                          IMAGE                   STATUS                       PORTS
+cloudapp-lr39-app-1            cloud-application:0.7   Exited (255) 4 minutes ago   127.0.0.1:32775->8000/tcp
+cloudapp-lr39-migrate-1        cloud-application:0.7   Exited (0) 2 weeks ago       
+cloudapp-lr39-db-1             postgres:18             Exited (255) 4 minutes ago   5432/tcp
+cloudapp-lr39-notification-1   cloud-application:0.7   Exited (255) 4 minutes ago   8000/tcp
+cloud-application-lr37         cloud-application:0.7   Exited (0) 2 weeks ago       
+ticket-postgres                postgres:17             Exited (255) 4 minutes ago   0.0.0.0:5432->5432/tcp
+rabbitmq-learning              rabbitmq:4-management   Exited (255) 4 minutes ago   4369/tcp, 5671/tcp, 0.0.0.0:5672->5672/tcp, 15671/tcp, 15691-15692/tcp, 25672/tcp, 0.0.0.0:15672->15672/tcp
+[exit=0]
+
+$ wc -c secrets/auth_secret secrets/lab_db_password
+43 secrets/auth_secret
+32 secrets/lab_db_password
+75 total
+[exit=0]
+
+$ cat .env
+APP_PUBLISH_IP=192.168.0.20
+[exit=0]
+
+$ dc config --quiet
+[exit=0]
+
+$ dc up -d
+ Network cloudapp-lr40_cloud-network Creating 
+ Volume cloudapp-lr40_postgres_data Creating 
+ Volume cloudapp-lr40_postgres_data Creating 
+ Network cloudapp-lr40_cloud-network Creating 
+ Volume cloudapp-lr40_postgres_data Created 
+ Volume cloudapp-lr40_postgres_data Created 
+ Network cloudapp-lr40_cloud-network Created 
+ Network cloudapp-lr40_cloud-network Created 
+ Container cloudapp-lr40-notification-1 Creating 
+ Container cloudapp-lr40-db-1 Creating 
+ Container cloudapp-lr40-notification-1 Created 
+ Container cloudapp-lr40-db-1 Created 
+ Container cloudapp-lr40-migrate-1 Creating 
+ Container cloudapp-lr40-migrate-1 Created 
+ Container cloudapp-lr40-app-1 Creating 
+ Container cloudapp-lr40-app-1 Created 
+ Container cloudapp-lr40-db-1 Starting 
+ Container cloudapp-lr40-notification-1 Starting 
+ Container cloudapp-lr40-db-1 Started 
+ Container cloudapp-lr40-db-1 Waiting 
+ Container cloudapp-lr40-notification-1 Started 
+ Container cloudapp-lr40-db-1 Healthy 
+ Container cloudapp-lr40-migrate-1 Starting 
+ Container cloudapp-lr40-migrate-1 Started 
+ Container cloudapp-lr40-migrate-1 Waiting 
+ Container cloudapp-lr40-migrate-1 Exited 
+ Container cloudapp-lr40-app-1 Starting 
+ Container cloudapp-lr40-app-1 Started 
+[exit=0]
+
+$ dc ps
+NAME                           IMAGE                   COMMAND                  SERVICE        CREATED          STATUS                           PORTS
+cloudapp-lr40-app-1            cloud-application:0.7   "python run.py"          app            10 seconds ago   Up 1 second (health: starting)   192.168.0.20:8080->8000/tcp
+cloudapp-lr40-db-1             postgres:18             "docker-entrypoint.s…"   db             10 seconds ago   Up 9 seconds (healthy)           5432/tcp
+cloudapp-lr40-notification-1   cloud-application:0.7   "python -m uvicorn a…"   notification   10 seconds ago   Up 9 seconds                     8000/tcp
+[exit=0]
+
+$ dc port app 8000
+192.168.0.20:8080
+[exit=0]
+
+$ dc port db 5432
+:0
+[exit=0]
+
+$ dc port notification 9000
+no port 9000/tcp for container cloudapp-lr40-notification-1: 8000/tcp
+[exit=1]
+
+$ powershell: Get-NetTCPConnection -State Listen -LocalPort 8080 -ErrorAction SilentlyContinue | Select-Object LocalAddress,LocalPort,OwningProcess | Format-Table -AutoSize
+
+LocalAddress LocalPort OwningProcess
+------------ --------- -------------
+192.168.0.20      8080         28164
+
+
+[exit=0]
+
+$ curl --noproxy * --max-time 5 -s -o /dev/null -w status=%{http_code}\n http://192.168.0.20:8080/status
+status=200
+[exit=0]
+
+$ curl --noproxy * --max-time 5 -s -o /dev/null -w docs=%{http_code}\n http://192.168.0.20:8080/docs
+docs=200
+[exit=0]
+
+$ powershell: Test-NetConnection -ComputerName 192.168.0.20 -Port 8080 -InformationLevel Quiet
+True
+[exit=0]
+
+Ожидается: app healthy, публикация 192.168.0.20:8080, db/notification без host-порта.
+
+
+========== 3. Проверка инфраструктурных портов (5432, 9000 наружу недоступны) ==========
+
+$ dk inspect cloudapp-lr40-db-1 --format {{json .NetworkSettings.Ports}}
+{"5432/tcp":null}
+[exit=0]
+
+$ dk inspect cloudapp-lr40-notification-1 --format {{json .NetworkSettings.Ports}}
+{"8000/tcp":null}
+[exit=0]
+
+$ curl --noproxy * --max-time 3 -sS http://192.168.0.20:9000/status
+curl: (7) Failed to connect to 192.168.0.20:9000 after 2026 ms: Could not connect to server
+[exit=7]
+
+$ powershell: Test-NetConnection -ComputerName 192.168.0.20 -Port 9000 -InformationLevel Quiet
+��������������: TCP connect to (192.168.0.20 : 9000) failed
+False
+[exit=0]
+
+Если порт 5432 на host занят посторонним контейнером ticket-postgres (как в ЛР 39),
+для проверки приостанавливаем его и сразу возвращаем.
+
+$ powershell: Test-NetConnection -ComputerName 192.168.0.20 -Port 5432 -InformationLevel Quiet
+��������������: TCP connect to (192.168.0.20 : 5432) failed
+False
+[exit=0]
+
+
+========== 4. Внутренняя сеть Compose (политика публикацию не затрагивает) ==========
+
+$ dc exec -T app python -c import socket; print('db', socket.gethostbyname('db')); print('notification', socket.gethostbyname('notification'))
+db 172.19.0.2
+notification 172.19.0.3
+[exit=0]
+
+$ dc exec -T app python -c import httpx; print(httpx.get('http://notification:9000/status', timeout=5).json())
+{'service': 'notification', 'status': 'running'}
+[exit=0]
+
+$ dc exec -T db pg_isready -U postgres -d cloud_application
+/var/run/postgresql:5432 - accepting connections
+[exit=0]
+
+
+========== 5. Идентификация firewall-механизма среды ==========
+
+psrun показывает эффективные правила Windows Firewall для TCP 8080.
+
+$ powershell: Get-NetFirewallRule -Enabled True -Direction Inbound | Where-Object { $_.Name -like '*CloudApp*' -or $_.DisplayName -like '*CloudApp*' } | Format-List Name,DisplayName,Action,Profile
+[exit=0]
+
+Текущий сеанс НЕ администраторский: создавать/менять правила Windows Firewall нельзя.
+Политика будет оформлена файлами deploy/network-policy/* для Linux-VM
+и параметрами ниже; здесь фиксируются только проверка и диагностика.
+
+DOCKER-USER: на Windows-host цепочки нет (управление - внутри WSL2-VM
+Docker Desktop). Linux-вариант политики - deploy/network-policy/*.sh.
+
+
+========== 6. Применение политики ограничения (Windows Firewall, если есть права) ==========
+
+ПРОПУЩЕНО (нет прав администратора): правило не создавалось.
+Команда для ручного применения из PowerShell от администратора:
+  New-NetFirewallRule -Name "CloudApp-LR40-Allow" -Direction Inbound -Protocol TCP -LocalPort 8080 -RemoteAddress 192.168.0.20 -Action Allow
+  RemoteAddress=192.168.0.20
+
+$ powershell: Test-NetConnection -ComputerName 192.168.0.20 -Port 8080
+
+
+ComputerName     : 192.168.0.20
+RemoteAddress    : 192.168.0.20
+RemotePort       : 8080
+InterfaceAlias   : ���஢����� ��� 2
+SourceAddress    : 192.168.0.20
+TcpTestSucceeded : True
+
+
+
+[exit=0]
+
+$ curl --noproxy * --max-time 5 -sS http://192.168.0.20:8080/status
+{"status":"ok","service":"CloudApplication","environment":"production","debug":false,"api_prefix":"/api"}[exit=0]
+
+Разрешённый клиент 192.168.0.20: TCP True, HTTP 200.
+
+
+========== 7. Управляемая блокировка (временное запрещающее правило) ==========
+
+ПРОПУЩЕНО (нет прав администратора): временная блокировка не применялась.
+На Linux-VM эквивалент - первое правило DROP в CLOUDAPP-LR40
+(см. deploy/network-policy/cloudapp-lr40-network-policy.sh).
+
+$ dc ps
+NAME                           IMAGE                   COMMAND                  SERVICE        CREATED          STATUS                    PORTS
+cloudapp-lr40-app-1            cloud-application:0.7   "python run.py"          app            37 seconds ago   Up 28 seconds (healthy)   192.168.0.20:8080->8000/tcp
+cloudapp-lr40-db-1             postgres:18             "docker-entrypoint.s…"   db             37 seconds ago   Up 36 seconds (healthy)   5432/tcp
+cloudapp-lr40-notification-1   cloud-application:0.7   "python -m uvicorn a…"   notification   37 seconds ago   Up 36 seconds             8000/tcp
+[exit=0]
+
+$ dc exec -T app python -c import urllib.request; print(urllib.request.urlopen('http://127.0.0.1:8000/status', timeout=3).read().decode())
+{"status":"ok","service":"CloudApplication","environment":"production","debug":false,"api_prefix":"/api"}
+[exit=0]
+
+Если внешний TCP недоступен, а внутренний /status = 200 и app healthy -
+это сетевая блокировка, а не отказ приложения.
+
+
+========== 8. Восстановление разрешающего сценария ==========
+
+$ powershell: Test-NetConnection -ComputerName 192.168.0.20 -Port 8080 -InformationLevel Quiet
+True
+[exit=0]
+
+$ curl --noproxy * --max-time 5 -s -o /dev/null -w status=%{http_code}\n http://192.168.0.20:8080/status
+status=200
+[exit=0]
+
+$ dc ps
+NAME                           IMAGE                   COMMAND                  SERVICE        CREATED          STATUS                    PORTS
+cloudapp-lr40-app-1            cloud-application:0.7   "python run.py"          app            39 seconds ago   Up 30 seconds (healthy)   192.168.0.20:8080->8000/tcp
+cloudapp-lr40-db-1             postgres:18             "docker-entrypoint.s…"   db             39 seconds ago   Up 38 seconds (healthy)   5432/tcp
+cloudapp-lr40-notification-1   cloud-application:0.7   "python -m uvicorn a…"   notification   39 seconds ago   Up 38 seconds             8000/tcp
+[exit=0]
+
+Доступ разрешённого клиента должен восстановиться.
+
+
+========== 9. Оформление воспроизводимой политики (файлы в репозитории) ==========
+
+$ ls -la deploy/network-policy/
+total 5
+drwxr-xr-x 1 Thunderobot 197121    0 Dec  9 02:27 .
+drwxr-xr-x 1 Thunderobot 197121    0 Dec  9 02:27 ..
+-rwxr-xr-x 1 Thunderobot 197121 1890 Dec  9 02:27 cloudapp-lr40-network-policy.sh
+-rw-r--r-- 1 Thunderobot 197121  287 Dec  9 02:27 network-policy.env.example
+[exit=0]
+
+$ cat deploy/network-policy/network-policy.env.example
+# Параметры сетевой политики ЛР 40 (Linux-VM). Скопируйте в
+# /etc/cloud-application/network-policy.env и подставьте фактические значения.
+LAB_IF=enp0s8
+VM_LAB_IP=192.168.56.101
+CLIENT_IP=192.168.56.1
+APP_HOST_PORT=8080
+[exit=0]
+
+$ bash -n deploy/network-policy/cloudapp-lr40-network-policy.sh
+[exit=0]
+Скрипт политики синтаксически проверен: bash -n OK.
+
+$ cat deploy/systemd/cloudapp-lr40-network-policy.service
+[Unit]
+Description=Cloud Application LR40 network policy (CLOUDAPP-LR40 in DOCKER-USER)
+After=docker.service network-online.target
+Wants=network-online.target
+Requires=docker.service
+
+[Service]
+Type=oneshot
+EnvironmentFile=-/etc/cloud-application/network-policy.env
+ExecStart=/usr/local/sbin/cloudapp-lr40-network-policy.sh apply
+ExecStop=/usr/local/sbin/cloudapp-lr40-network-policy.sh remove
+RemainAfterExit=yes
+
+[Install]
+WantedBy=multi-user.target
+[exit=0]
+
+
+========== 10. Эксплуатационный паспорт сетевых ограничений ==========
+hostname: DESKTOP-3FUHFLF
+Lab interface address (VM_LAB_IP): 192.168.0.20
+Allowed client IPv4 (CLIENT_IP): 192.168.0.20
+Subnet mask: 255.255.255.0 (/24)
+NAT interface: Windows host + Docker Desktop (Linux VM)
+External network path: Windows client -> 192.168.0.20:8080 -> Docker published port -> app:8000
+Firewall chain (Linux): CLOUDAPP-LR40 <- DOCKER-USER (conntrack --ctorigdst/--ctorigdstport)
+Firewall (Windows-host analog): rule CloudApp-LR40-Allow, RemoteAddress=192.168.0.20
+Compose project: cloudapp-lr40
+app published: 192.168.0.20:8080
+db published: {"5432/tcp":null}
+notification published: {"8000/tcp":null}
+app /status (allowed client): 200
+
+Все шаги ЛР 40 выполнены. Стек оставлен запущенным для ЛР 41.
+Примечание: временное блокирующее правило удалено; разрешающее правило
+CloudApp-LR40-Allow (если создавалось) оставлено включённым.

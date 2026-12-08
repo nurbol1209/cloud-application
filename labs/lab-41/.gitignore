@@ -1,0 +1,24 @@
+.venv/
+.venv-check/
+__pycache__/
+*.pyc
+.env
+.vscode/
+*.db
+storage/
+certs/*.pem
+secrets/*
+!secrets/README.md
+.ruff_cache/
+.mypy_cache/
+
+# Profiling artifacts
+*.prof
+
+# Runtime secrets for container lab (never commit)
+runtime/
+
+# ЛР 41: резервные копии (содержат данные и хеши паролей)
+backups/
+*.dump
+*.dump.sha256

@@ -1,0 +1,22 @@
+# ЛР 42 (Windows-адаптация): Nginx отдельным контейнером, app - только loopback.
+# Использование из labs/lab-42: docker compose -f deploy/nginx/docker-compose.yml up -d
+# На Linux-VM тот же конфиг ставится в /etc/nginx/sites-available/cloudapp.
+services:
+  nginx:
+    image: nginx:1.27-alpine
+    container_name: cloudapp-lr42-nginx
+    # app уже поднят основным стеком (cloudapp-lr40); зависимость не нужна,
+    # иначе отдельный compose-проект не находит сервис app.
+    ports:
+      - "127.0.0.1:80:80"
+      - "127.0.0.1:443:443"
+    volumes:
+      - ./cloudapp.https.conf:/etc/nginx/conf.d/default.conf:ro
+      - ./tls:/etc/nginx/tls/cloudapp:ro
+    networks:
+      - cloud-network
+
+networks:
+  cloud-network:
+    external: true
+    name: cloudapp-lr40_cloud-network

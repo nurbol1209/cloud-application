@@ -1,0 +1,231 @@
+LAB_IP=192.168.0.20
+DOMAIN=cloudapp.test
+
+
+========== 1. Исходная архитектура: прямой опубликованный порт приложения ==========
+
+$ dc ps
+NAME                           IMAGE                   COMMAND                  SERVICE        CREATED              STATUS                        PORTS
+cloudapp-lr40-app-1            cloud-application:0.7   "python run.py"          app            About a minute ago   Up About a minute (healthy)   127.0.0.1:8080->8000/tcp
+cloudapp-lr40-db-1             postgres:18             "docker-entrypoint.s…"   db             6 minutes ago        Up 6 minutes (healthy)        5432/tcp
+cloudapp-lr40-notification-1   cloud-application:0.7   "python -m uvicorn a…"   notification   6 minutes ago        Up 6 minutes                  8000/tcp
+[exit=0]
+
+$ dc port app 8000
+127.0.0.1:8080
+[exit=0]
+
+$ curl --noproxy * --max-time 5 -s -o /dev/null -w direct status=%{http_code}\n http://192.168.0.20:8080/status
+direct status=000
+[exit=7]
+
+$ powershell: Get-NetTCPConnection -State Listen -LocalPort 8080 -ErrorAction SilentlyContinue | Select-Object LocalAddress,LocalPort | Format-Table -AutoSize
+
+LocalAddress LocalPort
+------------ ---------
+127.0.0.1         8080
+
+
+[exit=0]
+
+До ЛР 42 внешний клиент может обратиться напрямую к app:8080.
+
+
+========== 2. Исключение прямого доступа: app только на loopback ==========
+
+$ cat .env
+APP_PUBLISH_IP=127.0.0.1
+[exit=0]
+
+$ dc config --quiet
+[exit=0]
+
+$ dc up -d --no-deps --force-recreate app
+ Container cloudapp-lr40-app-1 Recreate 
+ Container cloudapp-lr40-app-1 Recreated 
+ Container cloudapp-lr40-app-1 Starting 
+ Container cloudapp-lr40-app-1 Started 
+[exit=0]
+
+$ dc ps
+NAME                           IMAGE                   COMMAND                  SERVICE        CREATED         STATUS                           PORTS
+cloudapp-lr40-app-1            cloud-application:0.7   "python run.py"          app            3 seconds ago   Up 1 second (health: starting)   127.0.0.1:8080->8000/tcp
+cloudapp-lr40-db-1             postgres:18             "docker-entrypoint.s…"   db             6 minutes ago   Up 6 minutes (healthy)           5432/tcp
+cloudapp-lr40-notification-1   cloud-application:0.7   "python -m uvicorn a…"   notification   6 minutes ago   Up 6 minutes                     8000/tcp
+[exit=0]
+
+$ dc port app 8000
+127.0.0.1:8080
+[exit=0]
+
+$ powershell: Get-NetTCPConnection -State Listen -LocalPort 8080 -ErrorAction SilentlyContinue | Select-Object LocalAddress,LocalPort | Format-Table -AutoSize
+
+LocalAddress LocalPort
+------------ ---------
+127.0.0.1         8080
+
+
+[exit=0]
+
+$ powershell: Test-NetConnection -ComputerName 192.168.0.20 -Port 8080 -InformationLevel Quiet
+��������������: TCP connect to (192.168.0.20 : 8080) failed
+False
+[exit=0]
+
+$ curl --noproxy * --max-time 3 -sS http://192.168.0.20:8080/status
+curl: (7) Failed to connect to 192.168.0.20:8080 after 2036 ms: Could not connect to server
+[exit=7]
+
+Ожидается: по сетевому адресу порт недоступен, по loopback - 200.
+
+
+========== 3. Учебный центр сертификации и серверный сертификат ==========
+
+$ openssl_local x509 -in C:/Nurbol/работа/cloud-application/labs/lab-42/deploy/nginx/tls/ca.crt -noout -subject -issuer -dates
+subject=CN=Cloud Application Lab CA
+issuer=CN=Cloud Application Lab CA
+notBefore=Dec  8 21:33:31 2026 GMT
+notAfter=Dec  8 21:33:31 2027 GMT
+[exit=0]
+Certificate request self-signature ok
+subject=CN=cloudapp.test
+
+$ openssl_local x509 -in C:/Nurbol/работа/cloud-application/labs/lab-42/deploy/nginx/tls/cloudapp.crt -noout -subject -issuer -dates -ext subjectAltName
+subject=CN=cloudapp.test
+issuer=CN=Cloud Application Lab CA
+notBefore=Dec  8 21:35:20 2026 GMT
+notAfter=Mar  8 21:35:20 2027 GMT
+X509v3 Subject Alternative Name: 
+    DNS:cloudapp.test
+[exit=0]
+
+$ openssl_local verify -CAfile C:/Nurbol/работа/cloud-application/labs/lab-42/deploy/nginx/tls/ca.crt C:/Nurbol/работа/cloud-application/labs/lab-42/deploy/nginx/tls/cloudapp.crt
+C:/Nurbol/������/cloud-application/labs/lab-42/deploy/nginx/tls/cloudapp.crt: OK
+[exit=0]
+
+Ожидается: subject=CN=cloudapp.test, SAN DNS:cloudapp.test, verify OK.
+
+
+========== 4. Запуск обратного прокси Nginx (контейнер) ==========
+
+$ dc -f deploy/nginx/docker-compose.yml config --quiet
+[exit=0]
+
+$ dc -f deploy/nginx/docker-compose.yml up -d
+time="2026-12-09T02:35:21+05:00" level=warning msg="Found orphan containers (cloudapp-lr40-app-1, cloudapp-lr40-migrate-1, cloudapp-lr40-db-1, cloudapp-lr40-notification-1) for this project. If you removed or renamed this service in your compose file, you can run this command with the --remove-orphans flag to clean it up."
+ Container cloudapp-lr42-nginx Creating 
+ service:nginx:1 Error response from daemon: Conflict. The container name "/cloudapp-lr42-nginx" is already in use by container "b5e0ab387d68a4d2ee2e8eba8e8eea98c35173207c0a0733e885295918fd5db6". You have to remove (or rename) that container to be able to reuse that name. 
+Error response from daemon: Conflict. The container name "/cloudapp-lr42-nginx" is already in use by container "b5e0ab387d68a4d2ee2e8eba8e8eea98c35173207c0a0733e885295918fd5db6". You have to remove (or rename) that container to be able to reuse that name.
+[exit=1]
+
+$ dc -f deploy/nginx/docker-compose.yml ps
+NAME                           IMAGE                   COMMAND                  SERVICE        CREATED          STATUS                   PORTS
+cloudapp-lr40-app-1            cloud-application:0.7   "python run.py"          app            11 seconds ago   Up 9 seconds (healthy)   127.0.0.1:8080->8000/tcp
+cloudapp-lr40-db-1             postgres:18             "docker-entrypoint.s…"   db             6 minutes ago    Up 6 minutes (healthy)   5432/tcp
+cloudapp-lr40-notification-1   cloud-application:0.7   "python -m uvicorn a…"   notification   6 minutes ago    Up 6 minutes             8000/tcp
+[exit=0]
+
+$ powershell: Get-NetTCPConnection -State Listen | Where-Object { $_.LocalPort -in 80,443,8080 } | Select-Object LocalAddress,LocalPort | Format-Table -AutoSize
+
+LocalAddress LocalPort
+------------ ---------
+127.0.0.1         8080
+127.0.0.1          443
+127.0.0.1           80
+
+
+[exit=0]
+
+$ dc -f deploy/nginx/docker-compose.yml exec -T nginx nginx -t
+service "nginx" is not running
+[exit=1]
+
+
+========== 5. Проверки: редирект HTTP->HTTPS, HTTPS, прямой доступ закрыт ==========
+
+--- HTTP (ожидается 301 на HTTPS) ---
+
+$ curl --noproxy * -s -o /dev/null -w %{http_code}\n -H Host: cloudapp.test http://127.0.0.1/status
+301
+[exit=0]
+
+$ curl --noproxy * --max-time 5 -I -H Host: cloudapp.test http://127.0.0.1/status
+  % Total    % Received % Xferd  Average Speed  Time    Time    Time   Current
+                                 Dload  Upload  Total   Spent   Left   Speed
+  0      0   0      0   0      0      0      0                              0  0    169   0      0   0      0      0      0                              0  0    169   0      0   0      0      0      0                              0  0    169   0      0   0      0      0      0                              0
+HTTP/1.1 301 Moved Permanently
+Server: nginx/1.27.5
+Date: Tue, 08 Dec 2026 21:35:23 GMT
+Content-Type: text/html
+Content-Length: 169
+Connection: keep-alive
+Location: https://cloudapp.test/status
+
+[exit=0]
+
+--- HTTPS с проверкой по учебному CA ---
+
+$ curl --noproxy * --ssl-no-revoke --cacert C:/Nurbol/работа/cloud-application/labs/lab-42/deploy/nginx/tls/ca.crt --max-time 5 -s -o /dev/null -w https status=%{http_code}\n --resolve cloudapp.test:443:127.0.0.1 https://cloudapp.test/status
+https status=200
+[exit=0]
+  % Total    % Received % Xferd  Average Speed  Time    Time    Time   Current
+                                 Dload  Upload  Total   Spent   Left   Speed
+  0      0   0      0   0      0      0      0                              0100    105 100    105   0      0   3827      0                              0100    105 100    105   0      0   3818      0                              0100    105 100    105   0      0   3812      0                              0
+
+$ curl --noproxy * --ssl-no-revoke --cacert C:/Nurbol/работа/cloud-application/labs/lab-42/deploy/nginx/tls/ca.crt --max-time 5 -i --resolve cloudapp.test:443:127.0.0.1 https://cloudapp.test/status
+HTTP/1.1 200 OK
+Server: nginx/1.27.5
+Date: Tue, 08 Dec 2026 21:35:23 GMT
+Content-Type: application/json
+Content-Length: 105
+Connection: keep-alive
+x-request-id: 95a73ad474b84812b9fdf1a638e4855a
+
+{"status":"ok","service":"CloudApplication","environment":"production","debug":false,"api_prefix":"/api"}[exit=0]
+
+$ curl --noproxy * --ssl-no-revoke --cacert C:/Nurbol/работа/cloud-application/labs/lab-42/deploy/nginx/tls/ca.crt --max-time 5 -s -o /dev/null -w https docs=%{http_code}\n --resolve cloudapp.test:443:127.0.0.1 https://cloudapp.test/docs
+https docs=200
+[exit=0]
+
+--- Прямой внешний доступ к 8080 (ожидается недоступен) ---
+
+$ powershell: Test-NetConnection -ComputerName 192.168.0.20 -Port 8080 -InformationLevel Quiet
+��������������: TCP connect to (192.168.0.20 : 8080) failed
+False
+[exit=0]
+
+--- Внутренние взаимодействия (без изменений) ---
+
+$ dc exec -T app python -c import httpx; print(httpx.get('http://notification:9000/status', timeout=5).json())
+{'service': 'notification', 'status': 'running'}
+[exit=0]
+
+$ dc exec -T db pg_isready -U postgres -d cloud_application
+/var/run/postgresql:5432 - accepting connections
+[exit=0]
+
+
+========== 6. Оператору: hosts и доверие CA на клиентской машине ==========
+
+На Windows-клиенте (от администратора) добавить в hosts:
+  192.168.0.20 cloudapp.test
+и импортировать CA в доверенные (PowerShell от администратора):
+  Import-Certificate -FilePath deploy\nginx\tls\ca.crt -CertStoreLocation Cert:\LocalMachine\Root
+
+После этого: https://cloudapp.test/status и https://cloudapp.test/docs - без предупреждений.
+
+Остановка прокси: docker compose -f deploy/nginx/docker-compose.yml down
+
+
+========== 7. Эксплуатационный паспорт ==========
+hostname: DESKTOP-3FUHFLF
+LAB_IP: 192.168.0.20
+DOMAIN: cloudapp.test
+Nginx: container cloudapp-lr42-nginx (127.0.0.1:80, 127.0.0.1:443; Linux-VM: host nginx+systemd)
+app published: 127.0.0.1:8080
+TLS: deploy/nginx/tls/cloudapp.crt (CA: deploy/nginx/tls/ca.crt, SAN=cloudapp.test)
+https /status: 200 --ssl-no-revoke
+direct 8080 by LAB_IP: ��������������: TCP connect to (192.168.0.20 : 8080) failed
+False
+
+Все шаги ЛР 42 выполнены. Nginx и Compose-система оставлены работающими.

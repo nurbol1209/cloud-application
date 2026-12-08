@@ -1,4 +1,4 @@
-# Cloud Application — лабораторные работы 1–39
+# Cloud Application — лабораторные работы 1–42
 
 Учебный сквозной проект по дисциплине «Управление работами и
 разработка программного обеспечения облачных систем».
@@ -7,13 +7,13 @@
 журналированием, статическим контролем качества и профилированием.
 
 Каждая папка `labs/lab-NN` — самостоятельный снимок проекта на момент
-соответствующей лабораторной работы. Последняя версия — `labs/lab-39`
+соответствующей лабораторной работы. Последняя версия — `labs/lab-42`
 (ЛР 38 в комплекте заданий отсутствует, нумерация сохранена).
 
 ## Требования
 
 - Python 3.13+
-- Docker (для лабораторных 26–39; конфигурация проверяется и без него)
+- Docker (для лабораторных 26–42; конфигурация проверяется и без него)
 - Visual Studio Code с расширениями Python и Ruff
 - Git
 
@@ -26,8 +26,8 @@
    ```powershell
    python -m venv .venv
    .\.venv\Scripts\Activate.ps1
-   python -m pip install -r labs\lab-39\requirements.txt
-   python -m pip install -r labs\lab-39\requirements-dev.txt
+   python -m pip install -r labs\lab-42\requirements.txt
+   python -m pip install -r labs\lab-42\requirements-dev.txt
    ```
 
 3. Выберите интерпретатор `.venv` (`Ctrl+Shift+P` →
@@ -35,7 +35,7 @@
 4. Подготовьте локальные секреты и SQLite-базу в нужной лабораторной:
 
    ```powershell
-   cd labs\lab-39
+   cd labs\lab-42
    python scripts\init_secrets.py
    python scripts\init_db.py
    python scripts\init_access.py
@@ -53,7 +53,7 @@
 ## Проверка качества
 
 ```powershell
-cd labs\lab-39
+cd labs\lab-42
 .\scripts\check_quality.ps1
 ```
 
@@ -114,13 +114,23 @@ python scripts\benchmark_scaling.py
 | 37 | Развертывание контейнеризированного приложения | [lab-37](labs/lab-37/README.md) |
 | 38 | В комплекте заданий отсутствует | — |
 | 39 | Настройка сетевого доступа к приложению | [lab-39](labs/lab-39/README.md) |
+| 40 | Настройка сетевых ограничений | [lab-40](labs/lab-40/README.md) |
+| 41 | Резервное копирование и восстановление базы данных | [lab-41](labs/lab-41/README.md) |
+| 42 | Настройка reverse proxy и HTTPS | [lab-42](labs/lab-42/README.md) |
 
 Для ЛР 39 полный отчёт оформлен в Word:
 [lr39_report.docx](labs/lab-39/docs/lr39_report.docx)
 (и [PDF-копия](labs/lab-39/docs/lr39_report.pdf)), свидетельства запуска —
 [lr39_evidence.txt](labs/lab-39/docs/lr39_evidence.txt).
 
-## Структура проекта (lab-39)
+Для ЛР 40–42 полные отчёты также оформлены в Word:
+[lr40_report.docx](labs/lab-40/docs/lr40_report.docx),
+[lr41_report.docx](labs/lab-41/docs/lr41_report.docx),
+[lr42_report.docx](labs/lab-42/docs/lr42_report.docx);
+свидетельства запусков — lr40_evidence.txt, lr41_evidence.txt,
+lr42_evidence.txt в соответствующих папках docs/.
+
+## Структура проекта (lab-42)
 
 ```text
 app/
@@ -135,9 +145,9 @@ app/
   middleware/                 request_id и журналирование
 migrations/                   Alembic
 scripts/                      инициализация, проверки, benchmark
-scripts/lr35 … lr39/          сценарии лабораторных 35–39
+scripts/lr35 … lr37, lr40 … lr42/  сценарии лабораторных работ
 deploy/                       внешние конфигурации и unit-файлы systemd
-docs/                         свидетельства выполнения, отчёт ЛР 39
+docs/                         свидетельства выполнения, отчёты ЛР 39–42
 compose.yaml                  PostgreSQL + app + migrate + notification
 Dockerfile                    образ cloud-application:0.7
 pyproject.toml                конфигурация Ruff
