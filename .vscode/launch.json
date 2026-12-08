@@ -73,7 +73,7 @@
       "id": "labDir",
       "type": "pickString",
       "description": "Каталог лабораторной работы",
-      "default": "labs/lab-39",
+      "default": "labs/lab-48",
       "options": [
         "labs/lab-01",
         "labs/lab-02",
@@ -112,7 +112,16 @@
         "labs/lab-35",
         "labs/lab-36",
         "labs/lab-37",
-        "labs/lab-39"
+        "labs/lab-39",
+        "labs/lab-40",
+        "labs/lab-41",
+        "labs/lab-42",
+        "labs/lab-43",
+        "labs/lab-44",
+        "labs/lab-45",
+        "labs/lab-46",
+        "labs/lab-47",
+        "labs/lab-48"
       ]
     }
   ]

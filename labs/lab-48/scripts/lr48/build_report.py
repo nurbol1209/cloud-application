@@ -105,7 +105,16 @@ def table(doc, headers, rows, widths=None, size=10):
     return t
 
 
-def para(doc, text, bold=False, italic=False, size=12, align="justify", space_after=6, first_line=1.25):
+def para(
+    doc,
+    text,
+    bold=False,
+    italic=False,
+    size=12,
+    align="justify",
+    space_after=6,
+    first_line=1.25,
+):
     p = doc.add_paragraph()
     p.paragraph_format.space_after = Pt(space_after)
     p.paragraph_format.line_spacing = 1.15
@@ -180,12 +189,15 @@ def add_page_number(paragraph):
     run.font.size = Pt(10)
 
 
-
-
 def build_auto_diagram(path: Path):
     img = Image.new("RGB", (1500, 640), "white")
     d = ImageDraw.Draw(img)
-    d.text((40, 24), "Рисунок 1. Автоматизированная проверка по HTTPS (ЛР 48)", font=font(25, True), fill=(10, 10, 10))
+    d.text(
+        (40, 24),
+        "Рисунок 1. Автоматизированная проверка по HTTPS (ЛР 48)",
+        font=font(25, True),
+        fill=(10, 10, 10),
+    )
     steps = [
         ("pytest fixture", "HTTPS-клиент с CA, timeout, без прокси-переменных"),
         ("httpx GET", "/status, /docs, /openapi.json, /auth/me"),
@@ -194,112 +206,255 @@ def build_auto_diagram(path: Path):
     ]
     x = 40
     for title, detail in steps:
-        d.rounded_rectangle((x, 150, x + 330, 330), radius=14, fill="#DCE9F7", outline="#2F5597", width=3)
+        d.rounded_rectangle(
+            (x, 150, x + 330, 330),
+            radius=14,
+            fill="#DCE9F7",
+            outline="#2F5597",
+            width=3,
+        )
         d.text((x + 20, 175), title, font=font(23, True), fill=(20, 40, 90))
-        words = detail.split(); lines, cur = [], ""
+        words = detail.split()
+        lines, cur = [], ""
         for w in words:
             if len(cur) + len(w) > 34:
-                lines.append(cur); cur = w
+                lines.append(cur)
+                cur = w
             else:
                 cur = (cur + " " + w).strip()
         if cur:
             lines.append(cur)
         yy = 220
         for ln in lines[:4]:
-            d.text((x + 20, yy), ln, font=font(18), fill=(40, 40, 40)); yy += 26
+            d.text((x + 20, yy), ln, font=font(18), fill=(40, 40, 40))
+            yy += 26
         if x + 330 < 40 + 4 * 360:
             arrow(d, (x + 330, 240), (x + 365, 240))
         x += 365
-    d.text((40, 400), "Только GET: записи не создаются и не удаляются; TLS проверяется, verify=False не используется.", font=font(19), fill=(90, 90, 90))
+    d.text(
+        (40, 400),
+        "Только GET: записи не создаются и не удаляются; TLS проверяется, verify=False не используется.",
+        font=font(19),
+        fill=(90, 90, 90),
+    )
     img.save(path, "PNG")
 
 
 def build_docx(auto_png: Path, out: Path):
     doc = Document()
     section = doc.sections[0]
-    section.page_width = Cm(21); section.page_height = Cm(29.7)
-    section.left_margin = Cm(2.5); section.right_margin = Cm(1.5)
-    section.top_margin = Cm(2); section.bottom_margin = Cm(2)
-    normal = doc.styles["Normal"]; normal.font.name = "Times New Roman"; normal.font.size = Pt(12)
+    section.page_width = Cm(21)
+    section.page_height = Cm(29.7)
+    section.left_margin = Cm(2.5)
+    section.right_margin = Cm(1.5)
+    section.top_margin = Cm(2)
+    section.bottom_margin = Cm(2)
+    normal = doc.styles["Normal"]
+    normal.font.name = "Times New Roman"
+    normal.font.size = Pt(12)
     normal.paragraph_format.space_after = Pt(6)
     footer = section.footer.paragraphs[0]
     footer.alignment = WD_ALIGN_PARAGRAPH.CENTER
     add_page_number(footer)
 
-    p = doc.add_paragraph(); p.alignment = WD_ALIGN_PARAGRAPH.CENTER; p.paragraph_format.space_before = Pt(90)
-    r = p.add_run("ОТЧЁТ"); r.bold = True; r.font.size = Pt(30)
-    p = doc.add_paragraph(); p.alignment = WD_ALIGN_PARAGRAPH.CENTER
-    r = p.add_run("по лабораторной работе № 48"); r.font.size = Pt(18)
-    p = doc.add_paragraph(); p.alignment = WD_ALIGN_PARAGRAPH.CENTER; p.paragraph_format.space_after = Pt(30)
-    r = p.add_run("Автоматизация тестирования"); r.bold = True; r.font.size = Pt(20)
-    para(doc, "Дисциплина: «Управление работами и разработка программного обеспечения облачных систем»", align="center", first_line=0)
-    para(doc, "Результат обучения: РО 3.2. Эксплуатировать облачные системы", align="center", first_line=0)
-    para(doc, "Объект: HTTP API Cloud Application (pytest + httpx по HTTPS)", align="center", first_line=0)
+    p = doc.add_paragraph()
+    p.alignment = WD_ALIGN_PARAGRAPH.CENTER
+    p.paragraph_format.space_before = Pt(90)
+    r = p.add_run("ОТЧЁТ")
+    r.bold = True
+    r.font.size = Pt(30)
+    p = doc.add_paragraph()
+    p.alignment = WD_ALIGN_PARAGRAPH.CENTER
+    r = p.add_run("по лабораторной работе № 48")
+    r.font.size = Pt(18)
+    p = doc.add_paragraph()
+    p.alignment = WD_ALIGN_PARAGRAPH.CENTER
+    p.paragraph_format.space_after = Pt(30)
+    r = p.add_run("Автоматизация тестирования")
+    r.bold = True
+    r.font.size = Pt(20)
+    para(
+        doc,
+        "Дисциплина: «Управление работами и разработка программного обеспечения облачных систем»",
+        align="center",
+        first_line=0,
+    )
+    para(
+        doc,
+        "Результат обучения: РО 3.2. Эксплуатировать облачные системы",
+        align="center",
+        first_line=0,
+    )
+    para(
+        doc,
+        "Объект: HTTP API Cloud Application (pytest + httpx по HTTPS)",
+        align="center",
+        first_line=0,
+    )
     doc.add_paragraph()
-    t = doc.add_table(rows=4, cols=2); t.style = "Table Grid"; t.alignment = WD_TABLE_ALIGNMENT.CENTER
-    for row, (k, v) in zip(t.rows, [("Выполнил", "студент ______________________"), ("Группа", "______________________"), ("Проверил", "преподаватель ______________________"), ("Дата выполнения", "09.12.2026")]):
-        set_cell_text(row.cells[0], k, bold=True, size=12); set_cell_text(row.cells[1], v, size=12)
-        row.cells[0].width = Cm(5); row.cells[1].width = Cm(10)
-    doc.add_paragraph(); para(doc, "2026", align="center", first_line=0, size=14); doc.add_page_break()
+    t = doc.add_table(rows=4, cols=2)
+    t.style = "Table Grid"
+    t.alignment = WD_TABLE_ALIGNMENT.CENTER
+    for row, (k, v) in zip(
+        t.rows,
+        [
+            ("Выполнил", "студент ______________________"),
+            ("Группа", "______________________"),
+            ("Проверил", "преподаватель ______________________"),
+            ("Дата выполнения", "09.12.2026"),
+        ],
+    ):
+        set_cell_text(row.cells[0], k, bold=True, size=12)
+        set_cell_text(row.cells[1], v, size=12)
+        row.cells[0].width = Cm(5)
+        row.cells[1].width = Cm(10)
+    doc.add_paragraph()
+    para(doc, "2026", align="center", first_line=0, size=14)
+    doc.add_page_break()
 
     heading(doc, "Содержание", 1)
-    for item in ["1. Цель работы", "2. Выбор тестов и окружение", "3. Разработка тестов (fixture + httpx)",
-                 "4. Выполнение и контролируемый отказ", "5. Ответы на контрольные вопросы", "6. Вывод",
-                 "Приложение А. Воспроизведение", "Приложение Б. Файлы отчёта"]:
-        p = doc.add_paragraph(); p.paragraph_format.space_after = Pt(2); run = p.add_run(item); run.font.size = Pt(12)
+    for item in [
+        "1. Цель работы",
+        "2. Выбор тестов и окружение",
+        "3. Разработка тестов (fixture + httpx)",
+        "4. Выполнение и контролируемый отказ",
+        "5. Ответы на контрольные вопросы",
+        "6. Вывод",
+        "Приложение А. Воспроизведение",
+        "Приложение Б. Файлы отчёта",
+    ]:
+        p = doc.add_paragraph()
+        p.paragraph_format.space_after = Pt(2)
+        run = p.add_run(item)
+        run.font.size = Pt(12)
     doc.add_page_break()
 
     heading(doc, "1. Цель работы", 1)
-    para(doc, "Сформировать навыки разработки и повторного выполнения автоматизированных функциональных тестов HTTP API с использованием pytest: выбрать тестовые случаи из ЛР 46–47, подготовить окружение с проверкой TLS по учебному CA, создать набор положительных и отрицательных проверок (Arrange–Act–Assert), выполнить тесты повторно и проверить реакцию на ошибочное ожидание (контролируемый отказ), оформить результаты и сохранить тесты в Git для регрессионного использования.")
+    para(
+        doc,
+        "Сформировать навыки разработки и повторного выполнения автоматизированных функциональных тестов HTTP API с использованием pytest: выбрать тестовые случаи из ЛР 46–47, подготовить окружение с проверкой TLS по учебному CA, создать набор положительных и отрицательных проверок (Arrange–Act–Assert), выполнить тесты повторно и проверить реакцию на ошибочное ожидание (контролируемый отказ), оформить результаты и сохранить тесты в Git для регрессионного использования.",
+    )
     heading(doc, "2. Выбор тестов и окружение", 1)
-    doc.add_picture(str(auto_png), width=Cm(16.0)); doc.paragraphs[-1].alignment = WD_ALIGN_PARAGRAPH.CENTER
+    doc.add_picture(str(auto_png), width=Cm(16.0))
+    doc.paragraphs[-1].alignment = WD_ALIGN_PARAGRAPH.CENTER
     caption(doc, "Рисунок 1 — Автоматизированная проверка по HTTPS")
-    para(doc, "В автоматизацию переведены только читающие сценарии: TC-001 (/status), TC-002 (HTTPS-схема), TC-003 двумя функциями (/docs Swagger UI и /openapi.json) и TC-008 (/auth/me без токена → 401+detail). CRUD/валидация/граничные данные не автоматизируются в обязательной части — нужны подготовка записей и изолированная среда. Окружение: корневое .venv проекта (pytest 9.2 + httpx) вместо отдельного .venv-test; база и CA — CLOUDAPP_URL/CLOUDAPP_CA, подключение на 127.0.0.1 с сохранением SNI/проверки имени cloudapp.test (аналог curl --resolve) — без правки системного hosts и без verify=False.")
+    para(
+        doc,
+        "В автоматизацию переведены только читающие сценарии: TC-001 (/status), TC-002 (HTTPS-схема), TC-003 двумя функциями (/docs Swagger UI и /openapi.json) и TC-008 (/auth/me без токена → 401+detail). CRUD/валидация/граничные данные не автоматизируются в обязательной части — нужны подготовка записей и изолированная среда. Окружение: корневое .venv проекта (pytest 9.2 + httpx) вместо отдельного .venv-test; база и CA — CLOUDAPP_URL/CLOUDAPP_CA, подключение на 127.0.0.1 с сохранением SNI/проверки имени cloudapp.test (аналог curl --resolve) — без правки системного hosts и без verify=False.",
+    )
     heading(doc, "3. Разработка тестов (fixture + httpx)", 1)
-    para(doc, "Файл tests/test_lr48_api.py: fixture создаёт httpx-клиент с ssl-контекстом учебного CA (timeout=10, trust_env=False, follow_redirects=False) и закрывает его после теста; пять функций test_* выполняют GET и проверяют не только код, но и тело (status=ok, swagger-ui, openapi+paths[/status], detail у 401). Тесты не создают и не удаляют записи. Внешний HTTPS через httpx охватывает сеть и Nginx, в отличие от внутрипроцессного FastAPI TestClient.")
-    code(doc, """@pytest.fixture
+    para(
+        doc,
+        "Файл tests/test_lr48_api.py: fixture создаёт httpx-клиент с ssl-контекстом учебного CA (timeout=10, trust_env=False, follow_redirects=False) и закрывает его после теста; пять функций test_* выполняют GET и проверяют не только код, но и тело (status=ok, swagger-ui, openapi+paths[/status], detail у 401). Тесты не создают и не удаляют записи. Внешний HTTPS через httpx охватывает сеть и Nginx, в отличие от внутрипроцессного FastAPI TestClient.",
+    )
+    code(
+        doc,
+        """@pytest.fixture
 def client():
     context = ssl.create_default_context(cafile=os.environ["CLOUDAPP_CA"])
     transport = ResolveTransport(httpx.HTTPTransport(verify=context, retries=1))
     with httpx.Client(base_url="https://cloudapp.test", transport=transport,
                       timeout=10, trust_env=False, follow_redirects=False) as c:
-        yield c""")
+        yield c""",
+    )
     heading(doc, "4. Выполнение и контролируемый отказ", 1)
-    table(doc, ["Запуск", "Команда", "Итог"], [
-        ("1 (-v)", "pytest tests/test_lr48_api.py -v", "5 passed (0.19s)"),
-        ("2 (-q)", "pytest tests/test_lr48_api.py -q", "5 passed (0.18s)"),
-        ("Контроль (мутация)", "…::test_tc001_status с ожиданием 201", "1 failed: AssertionError assert 200 == 201"),
-        ("Итоговый (-q)", "восстановлено ожидание 200", "5 passed (0.19s)"),
-    ], widths=[3.4, 7.0, 5.6])
-    para(doc, "TC-003 считается пройденным только при прохождении обеих функций — выполнено. ERROR/SKIPPED в итоговых запусках нет; ConnectError/ошибки окружения отличались бы от FAIL (несовпадение ожидания) и фиксировались бы как BLOCKED. Контролируемый FAILED — демонстрация чувствительности теста, а не дефект приложения: после возврата ожидания набор снова зелёный, мутация в файле не оставлена. Выводы — docs/lr48_run1.txt, lr48_run2.txt, lr48_controlled_fail.txt, lr48_final_run.txt; сводка — docs/testing/automation-results.md.")
+    table(
+        doc,
+        ["Запуск", "Команда", "Итог"],
+        [
+            ("1 (-v)", "pytest tests/test_lr48_api.py -v", "5 passed (0.19s)"),
+            ("2 (-q)", "pytest tests/test_lr48_api.py -q", "5 passed (0.18s)"),
+            (
+                "Контроль (мутация)",
+                "…::test_tc001_status с ожиданием 201",
+                "1 failed: AssertionError assert 200 == 201",
+            ),
+            ("Итоговый (-q)", "восстановлено ожидание 200", "5 passed (0.19s)"),
+        ],
+        widths=[3.4, 7.0, 5.6],
+    )
+    para(
+        doc,
+        "TC-003 считается пройденным только при прохождении обеих функций — выполнено. ERROR/SKIPPED в итоговых запусках нет; ConnectError/ошибки окружения отличались бы от FAIL (несовпадение ожидания) и фиксировались бы как BLOCKED. Контролируемый FAILED — демонстрация чувствительности теста, а не дефект приложения: после возврата ожидания набор снова зелёный, мутация в файле не оставлена. Выводы — docs/lr48_run1.txt, lr48_run2.txt, lr48_controlled_fail.txt, lr48_final_run.txt; сводка — docs/testing/automation-results.md.",
+    )
     heading(doc, "5. Ответы на контрольные вопросы", 1)
     qa = [
-        ("Автоматический тест против ручного?", "Код повторно выполняет и сравнивает с эталоном без ручных действий; ручной подвержен пропуску шагов."),
-        ("Зачем fixture?", "Один раз создать/закрыть клиент с TLS-конфигурацией и переиспользовать во всех тестах."),
-        ("Код и тело ответа?", "200 с чужим телом — тоже несоответствие; проверяем status/detail/swagger/openapi."),
-        ("401 может быть PASSED?", "Да, если контракт требует 401 без токена: тест проверяет именно этот отказ."),
-        ("httpx против TestClient?", "httpx идёт через сеть/Nginx/TLS; TestClient — внутри процесса без сети и прокси."),
-        ("Окружение против дефекта?", "ConnectError/CA/DNS — BLOCKED окружения; AssertionError при живом стенде — FAIL несоответствия."),
-        ("Зачем контролируемый отказ и повтор?", "Доказывают, что тест реально проверяет (не всегда PASSED) и стабилен при повторе."),
-        ("Изоляция данных и секретов?", "Тесты только GET; CA/токены/окружение вне Git, иначе утечка и ложные результаты."),
+        (
+            "Автоматический тест против ручного?",
+            "Код повторно выполняет и сравнивает с эталоном без ручных действий; ручной подвержен пропуску шагов.",
+        ),
+        (
+            "Зачем fixture?",
+            "Один раз создать/закрыть клиент с TLS-конфигурацией и переиспользовать во всех тестах.",
+        ),
+        (
+            "Код и тело ответа?",
+            "200 с чужим телом — тоже несоответствие; проверяем status/detail/swagger/openapi.",
+        ),
+        (
+            "401 может быть PASSED?",
+            "Да, если контракт требует 401 без токена: тест проверяет именно этот отказ.",
+        ),
+        (
+            "httpx против TestClient?",
+            "httpx идёт через сеть/Nginx/TLS; TestClient — внутри процесса без сети и прокси.",
+        ),
+        (
+            "Окружение против дефекта?",
+            "ConnectError/CA/DNS — BLOCKED окружения; AssertionError при живом стенде — FAIL несоответствия.",
+        ),
+        (
+            "Зачем контролируемый отказ и повтор?",
+            "Доказывают, что тест реально проверяет (не всегда PASSED) и стабилен при повторе.",
+        ),
+        (
+            "Изоляция данных и секретов?",
+            "Тесты только GET; CA/токены/окружение вне Git, иначе утечка и ложные результаты.",
+        ),
     ]
     for i, (q, a) in enumerate(qa, 1):
-        p = doc.add_paragraph(); p.paragraph_format.space_after = Pt(4); p.paragraph_format.line_spacing = 1.1; p.alignment = WD_ALIGN_PARAGRAPH.JUSTIFY
-        r1 = p.add_run(f"{i}. {q} "); r1.bold = True; r1.font.size = Pt(11)
-        r2 = p.add_run(a); r2.font.size = Pt(11)
+        p = doc.add_paragraph()
+        p.paragraph_format.space_after = Pt(4)
+        p.paragraph_format.line_spacing = 1.1
+        p.alignment = WD_ALIGN_PARAGRAPH.JUSTIFY
+        r1 = p.add_run(f"{i}. {q} ")
+        r1.bold = True
+        r1.font.size = Pt(11)
+        r2 = p.add_run(a)
+        r2.font.size = Pt(11)
     heading(doc, "6. Вывод", 1)
-    para(doc, "Создан воспроизводимый набор из пяти автоматизированных проверок по HTTPS: два обычных запуска и итоговый после контролируемого отказа — 5 passed, мутация 200→201 корректно дала FAILED и была откачена. Тесты сохраняются в Git вместе с automation-results.md для регрессионного контроля; секреты, виртуальное окружение и кэши в репозиторий не попадают.")
+    para(
+        doc,
+        "Создан воспроизводимый набор из пяти автоматизированных проверок по HTTPS: два обычных запуска и итоговый после контролируемого отказа — 5 passed, мутация 200→201 корректно дала FAILED и была откачена. Тесты сохраняются в Git вместе с automation-results.md для регрессионного контроля; секреты, виртуальное окружение и кэши в репозиторий не попадают.",
+    )
     heading(doc, "Приложение А. Воспроизведение", 1)
-    code(doc, "CLOUDAPP_URL=https://cloudapp.test CLOUDAPP_CA=labs/lab-42/deploy/nginx/tls/ca.crt\n.venv/Scripts/python.exe -m pytest labs/lab-48/tests/test_lr48_api.py -v")
-    para(doc, "Выводы прогонов — в docs/lr48_*.txt. При расхождении контракта /status или /auth/me сначала уточнить его по ЛР 47, не подгонять ожидания под факт задним числом.")
+    code(
+        doc,
+        "CLOUDAPP_URL=https://cloudapp.test CLOUDAPP_CA=labs/lab-42/deploy/nginx/tls/ca.crt\n.venv/Scripts/python.exe -m pytest labs/lab-48/tests/test_lr48_api.py -v",
+    )
+    para(
+        doc,
+        "Выводы прогонов — в docs/lr48_*.txt. При расхождении контракта /status или /auth/me сначала уточнить его по ЛР 47, не подгонять ожидания под факт задним числом.",
+    )
     heading(doc, "Приложение Б. Файлы отчёта", 1)
-    table(doc, ["Файл", "Содержание"], [
-        ("labs/lab-48/tests/test_lr48_api.py", "5 автоматизированных тестов"),
-        ("labs/lab-48/docs/testing/automation-results.md", "итоги запусков и контроля"),
-        ("labs/lab-48/docs/lr48_run1.txt / run2 / controlled_fail / final_run", "выводы pytest"),
-        ("labs/lab-48/.gitignore", ".venv-test/, .pytest_cache/ исключены"),
-        ("labs/lab-48/docs/lr48_report.docx", "настоящий отчёт"),
-    ], widths=[8.5, 7.5])
+    table(
+        doc,
+        ["Файл", "Содержание"],
+        [
+            ("labs/lab-48/tests/test_lr48_api.py", "5 автоматизированных тестов"),
+            (
+                "labs/lab-48/docs/testing/automation-results.md",
+                "итоги запусков и контроля",
+            ),
+            (
+                "labs/lab-48/docs/lr48_run1.txt / run2 / controlled_fail / final_run",
+                "выводы pytest",
+            ),
+            ("labs/lab-48/.gitignore", ".venv-test/, .pytest_cache/ исключены"),
+            ("labs/lab-48/docs/lr48_report.docx", "настоящий отчёт"),
+        ],
+        widths=[8.5, 7.5],
+    )
     doc.core_properties.title = "Отчёт по лабораторной работе № 48"
     doc.core_properties.subject = "Автоматизация тестирования"
     doc.core_properties.author = "Cloud Application project"
@@ -309,5 +464,6 @@ def client():
 if __name__ == "__main__":
     auto = DOCS / "lr48_auto.png"
     build_auto_diagram(auto)
-    out = DOCS / "lr48_report.docx"; build_docx(auto, out)
+    out = DOCS / "lr48_report.docx"
+    build_docx(auto, out)
     print(f"OK: {out} ({out.stat().st_size} bytes)")

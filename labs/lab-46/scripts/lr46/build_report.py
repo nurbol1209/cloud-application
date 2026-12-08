@@ -105,7 +105,16 @@ def table(doc, headers, rows, widths=None, size=10):
     return t
 
 
-def para(doc, text, bold=False, italic=False, size=12, align="justify", space_after=6, first_line=1.25):
+def para(
+    doc,
+    text,
+    bold=False,
+    italic=False,
+    size=12,
+    align="justify",
+    space_after=6,
+    first_line=1.25,
+):
     p = doc.add_paragraph()
     p.paragraph_format.space_after = Pt(space_after)
     p.paragraph_format.line_spacing = 1.15
@@ -180,145 +189,298 @@ def add_page_number(paragraph):
     run.font.size = Pt(10)
 
 
-
-
 def build_plan_diagram(path: Path):
     img = Image.new("RGB", (1500, 640), "white")
     d = ImageDraw.Draw(img)
-    d.text((40, 24), "Рисунок 1. Объекты и этапы тестирования (ЛР 46)", font=font(25, True), fill=(10, 10, 10))
+    d.text(
+        (40, 24),
+        "Рисунок 1. Объекты и этапы тестирования (ЛР 46)",
+        font=font(25, True),
+        fill=(10, 10, 10),
+    )
     steps = [
         ("Объекты", "FastAPI / PostgreSQL / Notification / Nginx / backup"),
         ("План и требования", "REQ-01..REQ-08 (+REQ-09 СРСП)"),
         ("Test Cases + данные", "TC-001..TC-010, TD-01..TD-06"),
-        ("Проба -> ЛР 47/48", "TC-001/006 сейчас; остальное - выполнение и автоматизация"),
+        (
+            "Проба -> ЛР 47/48",
+            "TC-001/006 сейчас; остальное - выполнение и автоматизация",
+        ),
     ]
     x = 40
     for title, detail in steps:
-        d.rounded_rectangle((x, 150, x + 330, 330), radius=14, fill="#DCE9F7", outline="#2F5597", width=3)
+        d.rounded_rectangle(
+            (x, 150, x + 330, 330),
+            radius=14,
+            fill="#DCE9F7",
+            outline="#2F5597",
+            width=3,
+        )
         d.text((x + 20, 175), title, font=font(23, True), fill=(20, 40, 90))
         # перенос вручную по словам
         words = detail.split()
         lines, cur = [], ""
         for w in words:
             if len(cur) + len(w) > 34:
-                lines.append(cur); cur = w
+                lines.append(cur)
+                cur = w
             else:
                 cur = (cur + " " + w).strip()
         if cur:
             lines.append(cur)
         yy = 220
         for ln in lines[:4]:
-            d.text((x + 20, yy), ln, font=font(18), fill=(40, 40, 40)); yy += 26
+            d.text((x + 20, yy), ln, font=font(18), fill=(40, 40, 40))
+            yy += 26
         if x + 330 < 40 + 4 * 360:
             arrow(d, (x + 330, 240), (x + 365, 240))
         x += 365
-    d.text((40, 400), "Критерий: ожидаемый код и тело зафиксированы до запуска; статус PASS/FAIL/BLOCKED/NOT RUN.", font=font(19), fill=(90, 90, 90))
+    d.text(
+        (40, 400),
+        "Критерий: ожидаемый код и тело зафиксированы до запуска; статус PASS/FAIL/BLOCKED/NOT RUN.",
+        font=font(19),
+        fill=(90, 90, 90),
+    )
     img.save(path, "PNG")
 
 
 def build_docx(plan_png: Path, out: Path):
     doc = Document()
     section = doc.sections[0]
-    section.page_width = Cm(21); section.page_height = Cm(29.7)
-    section.left_margin = Cm(2.5); section.right_margin = Cm(1.5)
-    section.top_margin = Cm(2); section.bottom_margin = Cm(2)
-    normal = doc.styles["Normal"]; normal.font.name = "Times New Roman"; normal.font.size = Pt(12)
+    section.page_width = Cm(21)
+    section.page_height = Cm(29.7)
+    section.left_margin = Cm(2.5)
+    section.right_margin = Cm(1.5)
+    section.top_margin = Cm(2)
+    section.bottom_margin = Cm(2)
+    normal = doc.styles["Normal"]
+    normal.font.name = "Times New Roman"
+    normal.font.size = Pt(12)
     normal.paragraph_format.space_after = Pt(6)
     footer = section.footer.paragraphs[0]
     footer.alignment = WD_ALIGN_PARAGRAPH.CENTER
     add_page_number(footer)
 
-    p = doc.add_paragraph(); p.alignment = WD_ALIGN_PARAGRAPH.CENTER; p.paragraph_format.space_before = Pt(90)
-    r = p.add_run("ОТЧЁТ"); r.bold = True; r.font.size = Pt(30)
-    p = doc.add_paragraph(); p.alignment = WD_ALIGN_PARAGRAPH.CENTER
-    r = p.add_run("по лабораторной работе № 46"); r.font.size = Pt(18)
-    p = doc.add_paragraph(); p.alignment = WD_ALIGN_PARAGRAPH.CENTER; p.paragraph_format.space_after = Pt(30)
-    r = p.add_run("Разработка плана и сценариев тестирования"); r.bold = True; r.font.size = Pt(20)
-    para(doc, "Дисциплина: «Управление работами и разработка программного обеспечения облачных систем»", align="center", first_line=0)
-    para(doc, "Результат обучения: РО 3.2. Эксплуатировать облачные системы", align="center", first_line=0)
-    para(doc, "Объект: система Cloud Application (объекты тестирования определены в плане)", align="center", first_line=0)
+    p = doc.add_paragraph()
+    p.alignment = WD_ALIGN_PARAGRAPH.CENTER
+    p.paragraph_format.space_before = Pt(90)
+    r = p.add_run("ОТЧЁТ")
+    r.bold = True
+    r.font.size = Pt(30)
+    p = doc.add_paragraph()
+    p.alignment = WD_ALIGN_PARAGRAPH.CENTER
+    r = p.add_run("по лабораторной работе № 46")
+    r.font.size = Pt(18)
+    p = doc.add_paragraph()
+    p.alignment = WD_ALIGN_PARAGRAPH.CENTER
+    p.paragraph_format.space_after = Pt(30)
+    r = p.add_run("Разработка плана и сценариев тестирования")
+    r.bold = True
+    r.font.size = Pt(20)
+    para(
+        doc,
+        "Дисциплина: «Управление работами и разработка программного обеспечения облачных систем»",
+        align="center",
+        first_line=0,
+    )
+    para(
+        doc,
+        "Результат обучения: РО 3.2. Эксплуатировать облачные системы",
+        align="center",
+        first_line=0,
+    )
+    para(
+        doc,
+        "Объект: система Cloud Application (объекты тестирования определены в плане)",
+        align="center",
+        first_line=0,
+    )
     doc.add_paragraph()
-    t = doc.add_table(rows=4, cols=2); t.style = "Table Grid"; t.alignment = WD_TABLE_ALIGNMENT.CENTER
-    for row, (k, v) in zip(t.rows, [("Выполнил", "студент ______________________"), ("Группа", "______________________"), ("Проверил", "преподаватель ______________________"), ("Дата выполнения", "09.12.2026")]):
-        set_cell_text(row.cells[0], k, bold=True, size=12); set_cell_text(row.cells[1], v, size=12)
-        row.cells[0].width = Cm(5); row.cells[1].width = Cm(10)
-    doc.add_paragraph(); para(doc, "2026", align="center", first_line=0, size=14); doc.add_page_break()
+    t = doc.add_table(rows=4, cols=2)
+    t.style = "Table Grid"
+    t.alignment = WD_TABLE_ALIGNMENT.CENTER
+    for row, (k, v) in zip(
+        t.rows,
+        [
+            ("Выполнил", "студент ______________________"),
+            ("Группа", "______________________"),
+            ("Проверил", "преподаватель ______________________"),
+            ("Дата выполнения", "09.12.2026"),
+        ],
+    ):
+        set_cell_text(row.cells[0], k, bold=True, size=12)
+        set_cell_text(row.cells[1], v, size=12)
+        row.cells[0].width = Cm(5)
+        row.cells[1].width = Cm(10)
+    doc.add_paragraph()
+    para(doc, "2026", align="center", first_line=0, size=14)
+    doc.add_page_break()
 
     heading(doc, "Содержание", 1)
-    for item in ["1. Цель работы", "2. План тестирования и требования", "3. Тестовые случаи TC-001..TC-010",
-                 "4. Входные данные TD-01..TD-06", "5. Пробные проверки и матрица покрытия",
-                 "6. Ответы на контрольные вопросы", "7. Вывод",
-                 "Приложение А. Воспроизведение", "Приложение Б. Файлы отчёта"]:
-        p = doc.add_paragraph(); p.paragraph_format.space_after = Pt(2); run = p.add_run(item); run.font.size = Pt(12)
+    for item in [
+        "1. Цель работы",
+        "2. План тестирования и требования",
+        "3. Тестовые случаи TC-001..TC-010",
+        "4. Входные данные TD-01..TD-06",
+        "5. Пробные проверки и матрица покрытия",
+        "6. Ответы на контрольные вопросы",
+        "7. Вывод",
+        "Приложение А. Воспроизведение",
+        "Приложение Б. Файлы отчёта",
+    ]:
+        p = doc.add_paragraph()
+        p.paragraph_format.space_after = Pt(2)
+        run = p.add_run(item)
+        run.font.size = Pt(12)
     doc.add_page_break()
 
     heading(doc, "1. Цель работы", 1)
-    para(doc, "Сформировать навыки планирования тестирования облачных систем: определить объекты и цели, разработать план и перечень проверяемых требований, преобразовать требования в конкретные тестовые случаи (Test Case) с предусловиями, действиями, входными данными и однозначными ожидаемыми результатами, подготовить наборы корректных/некорректных/граничных данных методами классов эквивалентности и анализа границ, выполнить две пробные проверки и подготовить документацию для функционального тестирования (ЛР 47) и автоматизации (ЛР 48). Ранее в ЛР 45 элементы PASS/FAIL уже применялись к копиям — теперь подход распространён на приложение целиком.")
+    para(
+        doc,
+        "Сформировать навыки планирования тестирования облачных систем: определить объекты и цели, разработать план и перечень проверяемых требований, преобразовать требования в конкретные тестовые случаи (Test Case) с предусловиями, действиями, входными данными и однозначными ожидаемыми результатами, подготовить наборы корректных/некорректных/граничных данных методами классов эквивалентности и анализа границ, выполнить две пробные проверки и подготовить документацию для функционального тестирования (ЛР 47) и автоматизации (ЛР 48). Ранее в ЛР 45 элементы PASS/FAIL уже применялись к копиям — теперь подход распространён на приложение целиком.",
+    )
     heading(doc, "2. План тестирования и требования", 1)
-    doc.add_picture(str(plan_png), width=Cm(16.0)); doc.paragraphs[-1].alignment = WD_ALIGN_PARAGRAPH.CENTER
+    doc.add_picture(str(plan_png), width=Cm(16.0))
+    doc.paragraphs[-1].alignment = WD_ALIGN_PARAGRAPH.CENTER
     caption(doc, "Рисунок 1 — Объекты и этапы организации тестирования")
-    para(doc, "Стенд: https://cloudapp.test через Nginx с учебным CA (без -k). Фактические маршруты сверены с OpenAPI: Users API отсутствует, поэтому операции с данными выполняются через Services API с сохранением идентификаторов TC (как разрешает задание ЛР 47). Модель ServiceCreate: name 2–100, type 2–50, status running/maintenance/stopped; создание 201, валидация 422, отсутствие 404, без токена 401.")
-    table(doc, ["ID", "Требование", "Проверка"], [
-        ("REQ-01", "GET /status = 200 status=ok", "TC-001"),
-        ("REQ-02", "HTTPS по CA без -k, схема https", "TC-002"),
-        ("REQ-03", "/docs и /openapi.json содержат /status", "TC-003"),
-        ("REQ-04", "GET /services/{id} существующего = 200", "TC-004"),
-        ("REQ-05", "POST /services TD-01 = 201, читается GET", "TC-005"),
-        ("REQ-06", "GET отсутствующего id = 404 (ожидаемый отказ)", "TC-006"),
-        ("REQ-07", "POST невалидных TD = 422, записей нет", "TC-007"),
-        ("REQ-08", "GET /auth/me без токена = 401+detail", "TC-008"),
-        ("REQ-09 (СРСП)", "Фильтр status=running; DELETE учебной записи", "TC-009/TC-010"),
-    ], widths=[3.2, 7.3, 5.5])
+    para(
+        doc,
+        "Стенд: https://cloudapp.test через Nginx с учебным CA (без -k). Фактические маршруты сверены с OpenAPI: Users API отсутствует, поэтому операции с данными выполняются через Services API с сохранением идентификаторов TC (как разрешает задание ЛР 47). Модель ServiceCreate: name 2–100, type 2–50, status running/maintenance/stopped; создание 201, валидация 422, отсутствие 404, без токена 401.",
+    )
+    table(
+        doc,
+        ["ID", "Требование", "Проверка"],
+        [
+            ("REQ-01", "GET /status = 200 status=ok", "TC-001"),
+            ("REQ-02", "HTTPS по CA без -k, схема https", "TC-002"),
+            ("REQ-03", "/docs и /openapi.json содержат /status", "TC-003"),
+            ("REQ-04", "GET /services/{id} существующего = 200", "TC-004"),
+            ("REQ-05", "POST /services TD-01 = 201, читается GET", "TC-005"),
+            ("REQ-06", "GET отсутствующего id = 404 (ожидаемый отказ)", "TC-006"),
+            ("REQ-07", "POST невалидных TD = 422, записей нет", "TC-007"),
+            ("REQ-08", "GET /auth/me без токена = 401+detail", "TC-008"),
+            (
+                "REQ-09 (СРСП)",
+                "Фильтр status=running; DELETE учебной записи",
+                "TC-009/TC-010",
+            ),
+        ],
+        widths=[3.2, 7.3, 5.5],
+    )
     heading(doc, "3. Тестовые случаи TC-001..TC-010", 1)
-    para(doc, "Каждый случай содержит предусловия, действия, данные и ожидаемый результат, зафиксированный до запуска. Положительные случаи (TC-001…TC-005) проверяют допустимые данные; отрицательные (TC-006…TC-008) — корректный отказ: 404/422/401 здесь означают PASS, а не дефект, если соответствуют контракту. TC-003 разделён на две под-проверки (Swagger UI и OpenAPI JSON). Полный текст — docs/testing/test-cases.md.")
-    table(doc, ["ID", "Сценарий", "Ожидание"], [
-        ("TC-001", "GET /status", "200 status=ok"),
-        ("TC-002", "GET /status по HTTPS с CA", "https 200 без -k"),
-        ("TC-003a/b", "GET /docs; GET /openapi.json", "200 swagger-ui; 200 openapi+/status"),
-        ("TC-004", "GET /services/{id} с токеном", "200 поля совпадают"),
-        ("TC-005", "POST TD-01 → GET", "201 → 200"),
-        ("TC-006", "GET отсутствующего id", "404"),
-        ("TC-007", "POST TD-02..TD-06", "422…; TD-05=201"),
-        ("TC-008", "GET /auth/me без токена", "401+detail"),
-        ("TC-009/010", "Фильтр running; DELETE→GET", "200 только running; затем 404"),
-    ], widths=[3.0, 6.5, 6.5], size=9.5)
+    para(
+        doc,
+        "Каждый случай содержит предусловия, действия, данные и ожидаемый результат, зафиксированный до запуска. Положительные случаи (TC-001…TC-005) проверяют допустимые данные; отрицательные (TC-006…TC-008) — корректный отказ: 404/422/401 здесь означают PASS, а не дефект, если соответствуют контракту. TC-003 разделён на две под-проверки (Swagger UI и OpenAPI JSON). Полный текст — docs/testing/test-cases.md.",
+    )
+    table(
+        doc,
+        ["ID", "Сценарий", "Ожидание"],
+        [
+            ("TC-001", "GET /status", "200 status=ok"),
+            ("TC-002", "GET /status по HTTPS с CA", "https 200 без -k"),
+            (
+                "TC-003a/b",
+                "GET /docs; GET /openapi.json",
+                "200 swagger-ui; 200 openapi+/status",
+            ),
+            ("TC-004", "GET /services/{id} с токеном", "200 поля совпадают"),
+            ("TC-005", "POST TD-01 → GET", "201 → 200"),
+            ("TC-006", "GET отсутствующего id", "404"),
+            ("TC-007", "POST TD-02..TD-06", "422…; TD-05=201"),
+            ("TC-008", "GET /auth/me без токена", "401+detail"),
+            (
+                "TC-009/010",
+                "Фильтр running; DELETE→GET",
+                "200 только running; затем 404",
+            ),
+        ],
+        widths=[3.0, 6.5, 6.5],
+        size=9.5,
+    )
     heading(doc, "4. Входные данные TD-01..TD-06", 1)
-    para(doc, "Методы: классы эквивалентности (короткие/допустимые/длинные, валидный/невалидный статус, отсутствует поле) и граничные значения (name: 1 | 2…100 | 101; отдельно тип как альтернативная граница). TD-01 — эталон (201), TD-02/TD-03/TD-04/TD-06 — 422 без создания записей, TD-05 (name ровно 2) — положительный граничный вариант TC-005. Данные связаны с TC в docs/testing/test-data.md; реальные персональные данные, пароли и токены не используются.")
+    para(
+        doc,
+        "Методы: классы эквивалентности (короткие/допустимые/длинные, валидный/невалидный статус, отсутствует поле) и граничные значения (name: 1 | 2…100 | 101; отдельно тип как альтернативная граница). TD-01 — эталон (201), TD-02/TD-03/TD-04/TD-06 — 422 без создания записей, TD-05 (name ровно 2) — положительный граничный вариант TC-005. Данные связаны с TC в docs/testing/test-data.md; реальные персональные данные, пароли и токены не используются.",
+    )
     heading(doc, "5. Пробные проверки и матрица покрытия", 1)
-    code(doc, """$ curl --cacert ca.crt https://cloudapp.test/status
+    code(
+        doc,
+        """$ curl --cacert ca.crt https://cloudapp.test/status
 200 {"status":"ok","service":"CloudApplication",...}   # TC-001 PASS (пробно)
 $ curl https://cloudapp.test/services/999999   # без токена
-401   # предусловие TC-006: с токеном в ЛР47 тот же запрос = 404 PASS""")
-    para(doc, "В ЛР 46 выполнены только TC-001 и предусловие TC-006; остальные случаи помечены NOT RUN и выполняются в ЛР 47 (все PASS, см. отчёт ЛР 47). Матрица покрытия: REQ-01…REQ-08 покрыты TC-001…TC-008 (8/8 = 100% выбранных требований); с СРСП REQ-09/TC-009/TC-010 — 9/9. Покрытие требований не означает проверки всех ситуаций и отсутствия дефектов.")
+401   # предусловие TC-006: с токеном в ЛР47 тот же запрос = 404 PASS""",
+    )
+    para(
+        doc,
+        "В ЛР 46 выполнены только TC-001 и предусловие TC-006; остальные случаи помечены NOT RUN и выполняются в ЛР 47 (все PASS, см. отчёт ЛР 47). Матрица покрытия: REQ-01…REQ-08 покрыты TC-001…TC-008 (8/8 = 100% выбранных требований); с СРСП REQ-09/TC-009/TC-010 — 9/9. Покрытие требований не означает проверки всех ситуаций и отсутствия дефектов.",
+    )
     heading(doc, "6. Ответы на контрольные вопросы", 1)
     qa = [
-        ("План тестирования?", "Документ с целями, объектами, границами, условиями и критериями приёмки до написания кейсов."),
-        ("Объект против требования?", "Объект — что тестируем (API/компон component); требование — проверяемое свойство с однозначным ожиданием."),
-        ("Положительный против отрицательного теста?", "Допустимые данные должны сработать; недопустимые — корректно отказать предусмотренным кодом."),
-        ("404 как PASS?", "Если контракт требует 404 для отсутствующего объекта, получение 404 — успешный тест."),
-        ("Статусы PASS/FAIL/BLOCKED/NOT RUN?", "PASS совпал; FAIL несоответствие; BLOCKED препятствие среды; NOT RUN ещё не выполнялся."),
-        ("Зачем границы 2/3 и 50/51?", "Ошибки часто на ±1 от допустимого диапазона; классы эквивалентности сокращают перебор."),
-        ("Коэффициент покрытия?", "Покрытые тестами требования / все выбранные требования (здесь 8/8, с СРСП 9/9)."),
+        (
+            "План тестирования?",
+            "Документ с целями, объектами, границами, условиями и критериями приёмки до написания кейсов.",
+        ),
+        (
+            "Объект против требования?",
+            "Объект — что тестируем (API/компон component); требование — проверяемое свойство с однозначным ожиданием.",
+        ),
+        (
+            "Положительный против отрицательного теста?",
+            "Допустимые данные должны сработать; недопустимые — корректно отказать предусмотренным кодом.",
+        ),
+        (
+            "404 как PASS?",
+            "Если контракт требует 404 для отсутствующего объекта, получение 404 — успешный тест.",
+        ),
+        (
+            "Статусы PASS/FAIL/BLOCKED/NOT RUN?",
+            "PASS совпал; FAIL несоответствие; BLOCKED препятствие среды; NOT RUN ещё не выполнялся.",
+        ),
+        (
+            "Зачем границы 2/3 и 50/51?",
+            "Ошибки часто на ±1 от допустимого диапазона; классы эквивалентности сокращают перебор.",
+        ),
+        (
+            "Коэффициент покрытия?",
+            "Покрытые тестами требования / все выбранные требования (здесь 8/8, с СРСП 9/9).",
+        ),
     ]
     for i, (q, a) in enumerate(qa, 1):
-        p = doc.add_paragraph(); p.paragraph_format.space_after = Pt(4); p.paragraph_format.line_spacing = 1.1; p.alignment = WD_ALIGN_PARAGRAPH.JUSTIFY
-        r1 = p.add_run(f"{i}. {q} "); r1.bold = True; r1.font.size = Pt(11)
-        r2 = p.add_run(a); r2.font.size = Pt(11)
+        p = doc.add_paragraph()
+        p.paragraph_format.space_after = Pt(4)
+        p.paragraph_format.line_spacing = 1.1
+        p.alignment = WD_ALIGN_PARAGRAPH.JUSTIFY
+        r1 = p.add_run(f"{i}. {q} ")
+        r1.bold = True
+        r1.font.size = Pt(11)
+        r2 = p.add_run(a)
+        r2.font.size = Pt(11)
     heading(doc, "7. Вывод", 1)
-    para(doc, "Разработан комплект тестовой документации (план, REQ-01…REQ-09, TC-001…TC-010, TD-01…TD-06, предварительные результаты) по фактическому OpenAPI стенда. Две пробные проверки подтвердили применимость сценариев; остальные выполнены в ЛР 47 и автоматизированы в ЛР 48. Документы сохранены в docs/testing/ без секретов.")
+    para(
+        doc,
+        "Разработан комплект тестовой документации (план, REQ-01…REQ-09, TC-001…TC-010, TD-01…TD-06, предварительные результаты) по фактическому OpenAPI стенда. Две пробные проверки подтвердили применимость сценариев; остальные выполнены в ЛР 47 и автоматизированы в ЛР 48. Документы сохранены в docs/testing/ без секретов.",
+    )
     heading(doc, "Приложение А. Воспроизведение", 1)
     code(doc, "cd labs/lab-46\nbash scripts/lr46/run_lab46.sh")
-    para(doc, "Журнал — docs/lr46_evidence.txt. Полное выполнение: см. ЛР 47 (run_lab47.py) и ЛР 48 (pytest).")
+    para(
+        doc,
+        "Журнал — docs/lr46_evidence.txt. Полное выполнение: см. ЛР 47 (run_lab47.py) и ЛР 48 (pytest).",
+    )
     heading(doc, "Приложение Б. Файлы отчёта", 1)
-    table(doc, ["Файл", "Содержание"], [
-        ("labs/lab-46/docs/testing/test-plan.md", "план и требования"),
-        ("labs/lab-46/docs/testing/test-cases.md", "TC-001..TC-010"),
-        ("labs/lab-46/docs/testing/test-data.md", "TD-01..TD-06"),
-        ("labs/lab-46/docs/testing/test-results.md", "предварительные результаты"),
-        ("labs/lab-46/scripts/lr46/run_lab46.sh", "пробные проверки"),
-        ("labs/lab-46/docs/lr46_evidence.txt", "полный журнал выполнения"),
-        ("labs/lab-46/docs/lr46_report.docx", "настоящий отчёт"),
-    ], widths=[8.5, 7.5])
+    table(
+        doc,
+        ["Файл", "Содержание"],
+        [
+            ("labs/lab-46/docs/testing/test-plan.md", "план и требования"),
+            ("labs/lab-46/docs/testing/test-cases.md", "TC-001..TC-010"),
+            ("labs/lab-46/docs/testing/test-data.md", "TD-01..TD-06"),
+            ("labs/lab-46/docs/testing/test-results.md", "предварительные результаты"),
+            ("labs/lab-46/scripts/lr46/run_lab46.sh", "пробные проверки"),
+            ("labs/lab-46/docs/lr46_evidence.txt", "полный журнал выполнения"),
+            ("labs/lab-46/docs/lr46_report.docx", "настоящий отчёт"),
+        ],
+        widths=[8.5, 7.5],
+    )
     doc.core_properties.title = "Отчёт по лабораторной работе № 46"
     doc.core_properties.subject = "Разработка плана и сценариев тестирования"
     doc.core_properties.author = "Cloud Application project"
@@ -328,5 +490,6 @@ $ curl https://cloudapp.test/services/999999   # без токена
 if __name__ == "__main__":
     plan = DOCS / "lr46_plan.png"
     build_plan_diagram(plan)
-    out = DOCS / "lr46_report.docx"; build_docx(plan, out)
+    out = DOCS / "lr46_report.docx"
+    build_docx(plan, out)
     print(f"OK: {out} ({out.stat().st_size} bytes)")

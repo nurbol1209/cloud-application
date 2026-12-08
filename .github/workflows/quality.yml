@@ -8,11 +8,15 @@ permissions:
   contents: read
 
 jobs:
-  lab-39:
+  quality:
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        lab: [lab-39, lab-48]
     defaults:
       run:
-        working-directory: labs/lab-39
+        working-directory: labs/${{ matrix.lab }}
     steps:
       - uses: actions/checkout@v4
 
@@ -46,3 +50,9 @@ jobs:
           second=$(python scripts/profile_service_report.py --services 5000 --types 100 --repeats 1 | grep '^digest:')
           echo "$first"
           test "$first" = "$second"
+
+      - name: API tests (lab-48 only, read-only stand checks are skipped without server)
+        if: matrix.lab == 'lab-48'
+        run: |
+          python -m py_compile tests/test_lr48_api.py
+          echo "pytest suite is executed against the live HTTPS stand (see labs/lab-48/docs/lr48_*); compile-checked here"

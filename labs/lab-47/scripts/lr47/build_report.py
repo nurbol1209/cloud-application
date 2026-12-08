@@ -105,7 +105,16 @@ def table(doc, headers, rows, widths=None, size=10):
     return t
 
 
-def para(doc, text, bold=False, italic=False, size=12, align="justify", space_after=6, first_line=1.25):
+def para(
+    doc,
+    text,
+    bold=False,
+    italic=False,
+    size=12,
+    align="justify",
+    space_after=6,
+    first_line=1.25,
+):
     p = doc.add_paragraph()
     p.paragraph_format.space_after = Pt(space_after)
     p.paragraph_format.line_spacing = 1.15
@@ -180,12 +189,15 @@ def add_page_number(paragraph):
     run.font.size = Pt(10)
 
 
-
-
 def build_exec_diagram(path: Path):
     img = Image.new("RGB", (1500, 680), "white")
     d = ImageDraw.Draw(img)
-    d.text((40, 24), "Рисунок 1. Выполнение тестов и фиксация результата (ЛР 47)", font=font(25, True), fill=(10, 10, 10))
+    d.text(
+        (40, 24),
+        "Рисунок 1. Выполнение тестов и фиксация результата (ЛР 47)",
+        font=font(25, True),
+        fill=(10, 10, 10),
+    )
     steps = [
         ("Предусловия", "стенд, CA, токен admin; viewer для 403"),
         ("Запрос", "код + тело + результат операции (GET после POST)"),
@@ -194,121 +206,260 @@ def build_exec_diagram(path: Path):
     ]
     x = 40
     for title, detail in steps:
-        d.rounded_rectangle((x, 160, x + 330, 340), radius=14, fill="#DCE9F7", outline="#2F5597", width=3)
+        d.rounded_rectangle(
+            (x, 160, x + 330, 340),
+            radius=14,
+            fill="#DCE9F7",
+            outline="#2F5597",
+            width=3,
+        )
         d.text((x + 20, 185), title, font=font(23, True), fill=(20, 40, 90))
-        words = detail.split(); lines, cur = [], ""
+        words = detail.split()
+        lines, cur = [], ""
         for w in words:
             if len(cur) + len(w) > 34:
-                lines.append(cur); cur = w
+                lines.append(cur)
+                cur = w
             else:
                 cur = (cur + " " + w).strip()
         if cur:
             lines.append(cur)
         yy = 230
         for ln in lines[:4]:
-            d.text((x + 20, yy), ln, font=font(18), fill=(40, 40, 40)); yy += 26
+            d.text((x + 20, yy), ln, font=font(18), fill=(40, 40, 40))
+            yy += 26
         if x + 330 < 40 + 4 * 360:
             arrow(d, (x + 330, 250), (x + 365, 250))
         x += 365
-    d.text((40, 420), "Итог: TC-001..TC-008 PASS 8/8; TC-009/TC-010 и viewer-403 (СРСП) - PASS. Дефектов нет.", font=font(19, True), fill=(192, 0, 0))
+    d.text(
+        (40, 420),
+        "Итог: TC-001..TC-008 PASS 8/8; TC-009/TC-010 и viewer-403 (СРСП) - PASS. Дефектов нет.",
+        font=font(19, True),
+        fill=(192, 0, 0),
+    )
     img.save(path, "PNG")
 
 
 def build_docx(exec_png: Path, out: Path):
     doc = Document()
     section = doc.sections[0]
-    section.page_width = Cm(21); section.page_height = Cm(29.7)
-    section.left_margin = Cm(2.5); section.right_margin = Cm(1.5)
-    section.top_margin = Cm(2); section.bottom_margin = Cm(2)
-    normal = doc.styles["Normal"]; normal.font.name = "Times New Roman"; normal.font.size = Pt(12)
+    section.page_width = Cm(21)
+    section.page_height = Cm(29.7)
+    section.left_margin = Cm(2.5)
+    section.right_margin = Cm(1.5)
+    section.top_margin = Cm(2)
+    section.bottom_margin = Cm(2)
+    normal = doc.styles["Normal"]
+    normal.font.name = "Times New Roman"
+    normal.font.size = Pt(12)
     normal.paragraph_format.space_after = Pt(6)
     footer = section.footer.paragraphs[0]
     footer.alignment = WD_ALIGN_PARAGRAPH.CENTER
     add_page_number(footer)
 
-    p = doc.add_paragraph(); p.alignment = WD_ALIGN_PARAGRAPH.CENTER; p.paragraph_format.space_before = Pt(90)
-    r = p.add_run("ОТЧЁТ"); r.bold = True; r.font.size = Pt(30)
-    p = doc.add_paragraph(); p.alignment = WD_ALIGN_PARAGRAPH.CENTER
-    r = p.add_run("по лабораторной работе № 47"); r.font.size = Pt(18)
-    p = doc.add_paragraph(); p.alignment = WD_ALIGN_PARAGRAPH.CENTER; p.paragraph_format.space_after = Pt(30)
-    r = p.add_run("Функциональное и API-тестирование"); r.bold = True; r.font.size = Pt(20)
-    para(doc, "Дисциплина: «Управление работами и разработка программного обеспечения облачных систем»", align="center", first_line=0)
-    para(doc, "Результат обучения: РО 3.2. Эксплуатировать облачные системы", align="center", first_line=0)
-    para(doc, "Объект: Cloud Application по документации ЛР 46 (фактический Services API)", align="center", first_line=0)
+    p = doc.add_paragraph()
+    p.alignment = WD_ALIGN_PARAGRAPH.CENTER
+    p.paragraph_format.space_before = Pt(90)
+    r = p.add_run("ОТЧЁТ")
+    r.bold = True
+    r.font.size = Pt(30)
+    p = doc.add_paragraph()
+    p.alignment = WD_ALIGN_PARAGRAPH.CENTER
+    r = p.add_run("по лабораторной работе № 47")
+    r.font.size = Pt(18)
+    p = doc.add_paragraph()
+    p.alignment = WD_ALIGN_PARAGRAPH.CENTER
+    p.paragraph_format.space_after = Pt(30)
+    r = p.add_run("Функциональное и API-тестирование")
+    r.bold = True
+    r.font.size = Pt(20)
+    para(
+        doc,
+        "Дисциплина: «Управление работами и разработка программного обеспечения облачных систем»",
+        align="center",
+        first_line=0,
+    )
+    para(
+        doc,
+        "Результат обучения: РО 3.2. Эксплуатировать облачные системы",
+        align="center",
+        first_line=0,
+    )
+    para(
+        doc,
+        "Объект: Cloud Application по документации ЛР 46 (фактический Services API)",
+        align="center",
+        first_line=0,
+    )
     doc.add_paragraph()
-    t = doc.add_table(rows=4, cols=2); t.style = "Table Grid"; t.alignment = WD_TABLE_ALIGNMENT.CENTER
-    for row, (k, v) in zip(t.rows, [("Выполнил", "студент ______________________"), ("Группа", "______________________"), ("Проверил", "преподаватель ______________________"), ("Дата выполнения", "09.12.2026")]):
-        set_cell_text(row.cells[0], k, bold=True, size=12); set_cell_text(row.cells[1], v, size=12)
-        row.cells[0].width = Cm(5); row.cells[1].width = Cm(10)
-    doc.add_paragraph(); para(doc, "2026", align="center", first_line=0, size=14); doc.add_page_break()
+    t = doc.add_table(rows=4, cols=2)
+    t.style = "Table Grid"
+    t.alignment = WD_TABLE_ALIGNMENT.CENTER
+    for row, (k, v) in zip(
+        t.rows,
+        [
+            ("Выполнил", "студент ______________________"),
+            ("Группа", "______________________"),
+            ("Проверил", "преподаватель ______________________"),
+            ("Дата выполнения", "09.12.2026"),
+        ],
+    ):
+        set_cell_text(row.cells[0], k, bold=True, size=12)
+        set_cell_text(row.cells[1], v, size=12)
+        row.cells[0].width = Cm(5)
+        row.cells[1].width = Cm(10)
+    doc.add_paragraph()
+    para(doc, "2026", align="center", first_line=0, size=14)
+    doc.add_page_break()
 
     heading(doc, "Содержание", 1)
-    for item in ["1. Цель работы", "2. Окружение и предусловия", "3. Функциональные проверки TC-001..TC-005",
-                 "4. Отрицательные проверки TC-006..TC-008 и СРСП", "5. Протокол и дефекты",
-                 "6. Ответы на контрольные вопросы", "7. Вывод",
-                 "Приложение А. Воспроизведение", "Приложение Б. Файлы отчёта"]:
-        p = doc.add_paragraph(); p.paragraph_format.space_after = Pt(2); run = p.add_run(item); run.font.size = Pt(12)
+    for item in [
+        "1. Цель работы",
+        "2. Окружение и предусловия",
+        "3. Функциональные проверки TC-001..TC-005",
+        "4. Отрицательные проверки TC-006..TC-008 и СРСП",
+        "5. Протокол и дефекты",
+        "6. Ответы на контрольные вопросы",
+        "7. Вывод",
+        "Приложение А. Воспроизведение",
+        "Приложение Б. Файлы отчёта",
+    ]:
+        p = doc.add_paragraph()
+        p.paragraph_format.space_after = Pt(2)
+        run = p.add_run(item)
+        run.font.size = Pt(12)
     doc.add_page_break()
 
     heading(doc, "1. Цель работы", 1)
-    para(doc, "Выполнить вручную разработанные в ЛР 46 тестовые случаи на учебном стенде: функциональные проверки доступности и работы с данными, API-проверки корректных, некорректных и граничных данных, проверку защищённого ресурса без токена, оформление результатов и регистрацию дефектов. Успешный HTTP-код сам по себе недостаточен — проверяются тело ответа и результат операции (чтение после создания, отсутствие записи после ошибочных запросов).")
+    para(
+        doc,
+        "Выполнить вручную разработанные в ЛР 46 тестовые случаи на учебном стенде: функциональные проверки доступности и работы с данными, API-проверки корректных, некорректных и граничных данных, проверку защищённого ресурса без токена, оформление результатов и регистрацию дефектов. Успешный HTTP-код сам по себе недостаточен — проверяются тело ответа и результат операции (чтение после создания, отсутствие записи после ошибочных запросов).",
+    )
     heading(doc, "2. Окружение и предусловия", 1)
-    doc.add_picture(str(exec_png), width=Cm(16.0)); doc.paragraphs[-1].alignment = WD_ALIGN_PARAGRAPH.CENTER
+    doc.add_picture(str(exec_png), width=Cm(16.0))
+    doc.paragraphs[-1].alignment = WD_ALIGN_PARAGRAPH.CENTER
     caption(doc, "Рисунок 1 — Выполнение тестов и фиксация результата")
-    para(doc, "Стенд https://cloudapp.test (Nginx + учебный CA, без -k); маршруты сверены с OpenAPI: Users API отсутствует, TC-004…TC-007 выполняются через Services API с сохранением ID. Подготовлены учебные записи: lr47admin (administrator, services.read/write) для записи тестов и lr47viewer (viewer) для проверки 403; пароли и токены в отчёты не включаются. В начале работ у app рассинхронизировался секрет пароля БД (500 на записи при живом /status) — это особенность окружения, устранена синхронизацией пароля роли с файлом секрета до прогона (см. defects.md), а не дефект бизнес-логики.")
+    para(
+        doc,
+        "Стенд https://cloudapp.test (Nginx + учебный CA, без -k); маршруты сверены с OpenAPI: Users API отсутствует, TC-004…TC-007 выполняются через Services API с сохранением ID. Подготовлены учебные записи: lr47admin (administrator, services.read/write) для записи тестов и lr47viewer (viewer) для проверки 403; пароли и токены в отчёты не включаются. В начале работ у app рассинхронизировался секрет пароля БД (500 на записи при живом /status) — это особенность окружения, устранена синхронизацией пароля роли с файлом секрета до прогона (см. defects.md), а не дефект бизнес-логики.",
+    )
     heading(doc, "3. Функциональные проверки TC-001..TC-005", 1)
-    code(doc, """TC-001: PASS expected=200 status=ok actual=200 ok
+    code(
+        doc,
+        """TC-001: PASS expected=200 status=ok actual=200 ok
 TC-002: PASS expected=https 200 без -k actual=scheme=https code=200
 TC-003a: PASS /docs 200 swagger-ui
 TC-003b: PASS /openapi.json 200 + /status path
 TC-005: PASS expected=201+id actual=201 id=4   # TD-01 LR47 Test Service
-TC-004: PASS expected=200 actual=200 name='LR47 Test Service'""")
-    para(doc, "Создание подтверждено не только кодом 201, но и последующим GET с совпадением полей. TC-003 пройден обеими под-проверками (Swagger UI HTML и OpenAPI JSON).")
+TC-004: PASS expected=200 actual=200 name='LR47 Test Service'""",
+    )
+    para(
+        doc,
+        "Создание подтверждено не только кодом 201, но и последующим GET с совпадением полей. TC-003 пройден обеими под-проверками (Swagger UI HTML и OpenAPI JSON).",
+    )
     heading(doc, "4. Отрицательные проверки TC-006..TC-008 и СРСП", 1)
-    code(doc, """TC-006: PASS expected=404 actual=404 id=999999  # id предварительно отсутствовал в списке
+    code(
+        doc,
+        """TC-006: PASS expected=404 actual=404 id=999999  # id предварительно отсутствовал в списке
 TC-007/TD-02: PASS 422 (name=1)        TC-007/TD-03: PASS 422 (нет status)
 TC-007/TD-04: PASS 422 (status=paused) TC-007/TD-06: PASS 422 (name=101)
 TC-007/TD-05: PASS 201 (name=2, граница) -> TC-007: PASS
 TC-008: PASS expected=401+detail actual=401    # GET /auth/me без Authorization
 TC-009: PASS фильтр status=running (200, только running)
 TC-010: PASS del=200 get=404                   # DELETE учебной записи
-viewer POST /services: 403                     # СРСП: аутентифицирован, но без права записи""")
-    para(doc, "Ожидаемые 404/422/401 — PASS, а не дефекты: контрактом предусмотрены именно эти отказы, нежелательных записей ошибочные запросы не создали (проверено составом после каждого варианта). Различие 401 (нет аутентификации) и 403 (нет разрешения у viewer) подтверждено раздельно.")
+viewer POST /services: 403                     # СРСП: аутентифицирован, но без права записи""",
+    )
+    para(
+        doc,
+        "Ожидаемые 404/422/401 — PASS, а не дефекты: контрактом предусмотрены именно эти отказы, нежелательных записей ошибочные запросы не создали (проверено составом после каждого варианта). Различие 401 (нет аутентификации) и 403 (нет разрешения у viewer) подтверждено раздельно.",
+    )
     heading(doc, "5. Протокол и дефекты", 1)
-    table(doc, ["Группа", "Итог"], [
-        ("TC-001..TC-008 (по TC, TC-003/TC-007 без двойного учёта)", "PASS 8/8 (100% среди завершённых)"),
-        ("TC-009, TC-010 (СРСП из ЛР 46)", "PASS / PASS"),
-        ("403 viewer (СРСП)", "PASS (403 как ожидается)"),
-        ("FAIL / BLOCKED / NOT RUN в итоговом прогоне", "0 / 0 / 0"),
-        ("Дефекты", "не обнаружены; defects.md фиксирует рассинхронизацию секрета окружения"),
-    ], widths=[8.5, 7.5])
-    para(doc, "Учебные сервисы удалены через API (остались исходные 3 записи); /status после работ — 200. Полный протокол — docs/testing/test-results.md, сырой вывод — docs/lr47_evidence.txt.")
+    table(
+        doc,
+        ["Группа", "Итог"],
+        [
+            (
+                "TC-001..TC-008 (по TC, TC-003/TC-007 без двойного учёта)",
+                "PASS 8/8 (100% среди завершённых)",
+            ),
+            ("TC-009, TC-010 (СРСП из ЛР 46)", "PASS / PASS"),
+            ("403 viewer (СРСП)", "PASS (403 как ожидается)"),
+            ("FAIL / BLOCKED / NOT RUN в итоговом прогоне", "0 / 0 / 0"),
+            (
+                "Дефекты",
+                "не обнаружены; defects.md фиксирует рассинхронизацию секрета окружения",
+            ),
+        ],
+        widths=[8.5, 7.5],
+    )
+    para(
+        doc,
+        "Учебные сервисы удалены через API (остались исходные 3 записи); /status после работ — 200. Полный протокол — docs/testing/test-results.md, сырой вывод — docs/lr47_evidence.txt.",
+    )
     heading(doc, "6. Ответы на контрольные вопросы", 1)
     qa = [
-        ("Функциональное против API-тестирования?", "Функциональное проверяет поведение по требованиям; API — то же на уровне HTTP-кодов, тел и побочных эффектов."),
-        ("Проверки кода достаточно?", "Нет: нужны тело ответа и результат операции в данных."),
-        ("404/422/401 без дефекта?", "Ожидаемый отказ по контракту — PASS; дефект — несоответствие ожидаемому результату."),
-        ("401 против 403?", "401 — нет аутентификации; 403 — аутентификация есть, права нет (viewer)."),
-        ("Что считать FAIL?", "Повторённое несоответствие факту после проверки предусловий; тогда заводится defects.md."),
-        ("Почему только учебные данные?", "Записи помечены и удаляемы; рабочие данные и прод таким тестам недоступны."),
+        (
+            "Функциональное против API-тестирования?",
+            "Функциональное проверяет поведение по требованиям; API — то же на уровне HTTP-кодов, тел и побочных эффектов.",
+        ),
+        (
+            "Проверки кода достаточно?",
+            "Нет: нужны тело ответа и результат операции в данных.",
+        ),
+        (
+            "404/422/401 без дефекта?",
+            "Ожидаемый отказ по контракту — PASS; дефект — несоответствие ожидаемому результату.",
+        ),
+        (
+            "401 против 403?",
+            "401 — нет аутентификации; 403 — аутентификация есть, права нет (viewer).",
+        ),
+        (
+            "Что считать FAIL?",
+            "Повторённое несоответствие факту после проверки предусловий; тогда заводится defects.md.",
+        ),
+        (
+            "Почему только учебные данные?",
+            "Записи помечены и удаляемы; рабочие данные и прод таким тестам недоступны.",
+        ),
     ]
     for i, (q, a) in enumerate(qa, 1):
-        p = doc.add_paragraph(); p.paragraph_format.space_after = Pt(4); p.paragraph_format.line_spacing = 1.1; p.alignment = WD_ALIGN_PARAGRAPH.JUSTIFY
-        r1 = p.add_run(f"{i}. {q} "); r1.bold = True; r1.font.size = Pt(11)
-        r2 = p.add_run(a); r2.font.size = Pt(11)
+        p = doc.add_paragraph()
+        p.paragraph_format.space_after = Pt(4)
+        p.paragraph_format.line_spacing = 1.1
+        p.alignment = WD_ALIGN_PARAGRAPH.JUSTIFY
+        r1 = p.add_run(f"{i}. {q} ")
+        r1.bold = True
+        r1.font.size = Pt(11)
+        r2 = p.add_run(a)
+        r2.font.size = Pt(11)
     heading(doc, "7. Вывод", 1)
-    para(doc, "Все восемь базовых тестовых случаев (с вариантами TD) и оба СРСП-дополнения пройдены: доступность и TLS, CRUD, валидация и границы, отказы 404/401/403 — в соответствии с контрактом фактического Services API. Дефектов приложения не обнаружено; единственная находка — рассинхронизация секрета БД в окружении, устранённая до тестов. Материалы готовы к автоматизации в ЛР 48.")
+    para(
+        doc,
+        "Все восемь базовых тестовых случаев (с вариантами TD) и оба СРСП-дополнения пройдены: доступность и TLS, CRUD, валидация и границы, отказы 404/401/403 — в соответствии с контрактом фактического Services API. Дефектов приложения не обнаружено; единственная находка — рассинхронизация секрета БД в окружении, устранённая до тестов. Материалы готовы к автоматизации в ЛР 48.",
+    )
     heading(doc, "Приложение А. Воспроизведение", 1)
-    code(doc, "export LR47_USERNAME=lr47admin LR47_PASSWORD=... CLOUDAPP_CA=labs/lab-42/deploy/nginx/tls/ca.crt\npython3 labs/lab-47/scripts/lr47/run_lab47.py")
-    para(doc, "Требуется httpx (есть в корневом .venv). Журнал предыдущего прогона — docs/lr47_evidence.txt.")
+    code(
+        doc,
+        "export LR47_USERNAME=lr47admin LR47_PASSWORD=... CLOUDAPP_CA=labs/lab-42/deploy/nginx/tls/ca.crt\npython3 labs/lab-47/scripts/lr47/run_lab47.py",
+    )
+    para(
+        doc,
+        "Требуется httpx (есть в корневом .venv). Журнал предыдущего прогона — docs/lr47_evidence.txt.",
+    )
     heading(doc, "Приложение Б. Файлы отчёта", 1)
-    table(doc, ["Файл", "Содержание"], [
-        ("labs/lab-47/scripts/lr47/run_lab47.py", "выполнение TC-001..TC-010"),
-        ("labs/lab-47/docs/testing/test-results.md", "протокол PASS/FAIL"),
-        ("labs/lab-47/docs/testing/defects.md", "дефекты: не обнаружены"),
-        ("labs/lab-47/docs/lr47_evidence.txt", "сырой вывод прогона"),
-        ("labs/lab-47/docs/lr47_report.docx", "настоящий отчёт"),
-    ], widths=[8.5, 7.5])
+    table(
+        doc,
+        ["Файл", "Содержание"],
+        [
+            ("labs/lab-47/scripts/lr47/run_lab47.py", "выполнение TC-001..TC-010"),
+            ("labs/lab-47/docs/testing/test-results.md", "протокол PASS/FAIL"),
+            ("labs/lab-47/docs/testing/defects.md", "дефекты: не обнаружены"),
+            ("labs/lab-47/docs/lr47_evidence.txt", "сырой вывод прогона"),
+            ("labs/lab-47/docs/lr47_report.docx", "настоящий отчёт"),
+        ],
+        widths=[8.5, 7.5],
+    )
     doc.core_properties.title = "Отчёт по лабораторной работе № 47"
     doc.core_properties.subject = "Функциональное и API-тестирование"
     doc.core_properties.author = "Cloud Application project"
@@ -318,5 +469,6 @@ viewer POST /services: 403                     # СРСП: аутентифиц�
 if __name__ == "__main__":
     ex = DOCS / "lr47_exec.png"
     build_exec_diagram(ex)
-    out = DOCS / "lr47_report.docx"; build_docx(ex, out)
+    out = DOCS / "lr47_report.docx"
+    build_docx(ex, out)
     print(f"OK: {out} ({out.stat().st_size} bytes)")

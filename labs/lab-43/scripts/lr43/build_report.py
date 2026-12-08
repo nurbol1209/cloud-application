@@ -105,7 +105,16 @@ def table(doc, headers, rows, widths=None, size=10):
     return t
 
 
-def para(doc, text, bold=False, italic=False, size=12, align="justify", space_after=6, first_line=1.25):
+def para(
+    doc,
+    text,
+    bold=False,
+    italic=False,
+    size=12,
+    align="justify",
+    space_after=6,
+    first_line=1.25,
+):
     p = doc.add_paragraph()
     p.paragraph_format.space_after = Pt(space_after)
     p.paragraph_format.line_spacing = 1.15
@@ -180,8 +189,6 @@ def add_page_number(paragraph):
     run.font.size = Pt(10)
 
 
-
-
 def build_chain_diagram(path: Path, title: str, boxes, edges, note: str):
     img = Image.new("RGB", (1700, 760), "white")
     d = ImageDraw.Draw(img)
@@ -195,27 +202,70 @@ def build_chain_diagram(path: Path, title: str, boxes, edges, note: str):
 
 
 def build_arch_diagram(path: Path):
-    build_chain_diagram(path, "Рисунок 1. Сетевая защита после ЛР 42/43", [
-        ((40, 170, 330, 330), "Windows-клиент\nразрешённый IP", "#DCE9F7", "#2F5597"),
-        ((430, 160, 760, 340), "UFW (Linux-VM)\nallow свой выше\ndeny остальных", "#FCE4EC", "#C00000"),
-        ((860, 160, 1190, 340), "Nginx :80/:443\nVM_LAB_IP only\nlr43-access-check", "#E2F0D9", "#548235"),
-        ((1290, 170, 1600, 330), "app:8000\nloopback\n127.0.0.1:8080", "#FFF2CC", "#BF9000"),
-    ], [((330, 250), (430, 250), "TCP"), ((760, 250), (860, 250), "80/443"), ((1190, 250), (1290, 250), "proxy")],
-        "Внутренние db:5432 и notification:9000 портов наружу не имеют; HTTPS шифрует клиент<->Nginx, дальше - HTTP внутри.")
+    build_chain_diagram(
+        path,
+        "Рисунок 1. Сетевая защита после ЛР 42/43",
+        [
+            (
+                (40, 170, 330, 330),
+                "Windows-клиент\nразрешённый IP",
+                "#DCE9F7",
+                "#2F5597",
+            ),
+            (
+                (430, 160, 760, 340),
+                "UFW (Linux-VM)\nallow свой выше\ndeny остальных",
+                "#FCE4EC",
+                "#C00000",
+            ),
+            (
+                (860, 160, 1190, 340),
+                "Nginx :80/:443\nVM_LAB_IP only\nlr43-access-check",
+                "#E2F0D9",
+                "#548235",
+            ),
+            (
+                (1290, 170, 1600, 330),
+                "app:8000\nloopback\n127.0.0.1:8080",
+                "#FFF2CC",
+                "#BF9000",
+            ),
+        ],
+        [
+            ((330, 250), (430, 250), "TCP"),
+            ((760, 250), (860, 250), "80/443"),
+            ((1190, 250), (1290, 250), "proxy"),
+        ],
+        "Внутренние db:5432 и notification:9000 портов наружу не имеют; HTTPS шифрует клиент<->Nginx, дальше - HTTP внутри.",
+    )
 
 
 def build_levels_diagram(path: Path):
     img = Image.new("RGB", (1400, 700), "white")
     d = ImageDraw.Draw(img)
-    d.text((40, 24), "Рисунок 2. Уровни отказа: сеть / Nginx / приложение", font=font(25, True), fill=(10, 10, 10))
+    d.text(
+        (40, 24),
+        "Рисунок 2. Уровни отказа: сеть / Nginx / приложение",
+        font=font(25, True),
+        fill=(10, 10, 10),
+    )
     rows = [
         ("UFW блокирует TCP", "TcpTestSucceeded=False, в access.log HTTP-записи нет"),
         ("Nginx allow/deny (403)", "TCP/TLS True, /status 200, ресурс 403"),
-        ("Приложение недоступно (502)", "TCP True, Nginx 502 Bad Gateway при мёртвом app"),
+        (
+            "Приложение недоступно (502)",
+            "TCP True, Nginx 502 Bad Gateway при мёртвом app",
+        ),
     ]
     y = 110
     for title, detail in rows:
-        d.rounded_rectangle((120, y, 1280, y + 105), radius=14, fill="#DCE9F7", outline="#2F5597", width=3)
+        d.rounded_rectangle(
+            (120, y, 1280, y + 105),
+            radius=14,
+            fill="#DCE9F7",
+            outline="#2F5597",
+            width=3,
+        )
         d.text((145, y + 16), title, font=font(24, True), fill=(20, 40, 90))
         d.text((145, y + 52), detail, font=font(19), fill=(40, 40, 40))
         if y + 105 < 110 + 3 * 130:
@@ -227,110 +277,263 @@ def build_levels_diagram(path: Path):
 def build_docx(arch_png: Path, levels_png: Path, out: Path):
     doc = Document()
     section = doc.sections[0]
-    section.page_width = Cm(21); section.page_height = Cm(29.7)
-    section.left_margin = Cm(2.5); section.right_margin = Cm(1.5)
-    section.top_margin = Cm(2); section.bottom_margin = Cm(2)
-    normal = doc.styles["Normal"]; normal.font.name = "Times New Roman"; normal.font.size = Pt(12)
+    section.page_width = Cm(21)
+    section.page_height = Cm(29.7)
+    section.left_margin = Cm(2.5)
+    section.right_margin = Cm(1.5)
+    section.top_margin = Cm(2)
+    section.bottom_margin = Cm(2)
+    normal = doc.styles["Normal"]
+    normal.font.name = "Times New Roman"
+    normal.font.size = Pt(12)
     normal.paragraph_format.space_after = Pt(6)
     footer = section.footer.paragraphs[0]
     footer.alignment = WD_ALIGN_PARAGRAPH.CENTER
     add_page_number(footer)
 
-    p = doc.add_paragraph(); p.alignment = WD_ALIGN_PARAGRAPH.CENTER; p.paragraph_format.space_before = Pt(90)
-    r = p.add_run("ОТЧЁТ"); r.bold = True; r.font.size = Pt(30)
-    p = doc.add_paragraph(); p.alignment = WD_ALIGN_PARAGRAPH.CENTER
-    r = p.add_run("по лабораторной работе № 43"); r.font.size = Pt(18)
-    p = doc.add_paragraph(); p.alignment = WD_ALIGN_PARAGRAPH.CENTER; p.paragraph_format.space_after = Pt(30)
-    r = p.add_run("Настройка сетевых ограничений"); r.bold = True; r.font.size = Pt(20)
-    para(doc, "Дисциплина: «Управление работами и разработка программного обеспечения облачных систем»", align="center", first_line=0)
-    para(doc, "Результат обучения: РО 3.2. Эксплуатировать облачные системы", align="center", first_line=0)
-    para(doc, "Объект: Cloud Application после reverse proxy и HTTPS (ЛР 42)", align="center", first_line=0)
+    p = doc.add_paragraph()
+    p.alignment = WD_ALIGN_PARAGRAPH.CENTER
+    p.paragraph_format.space_before = Pt(90)
+    r = p.add_run("ОТЧЁТ")
+    r.bold = True
+    r.font.size = Pt(30)
+    p = doc.add_paragraph()
+    p.alignment = WD_ALIGN_PARAGRAPH.CENTER
+    r = p.add_run("по лабораторной работе № 43")
+    r.font.size = Pt(18)
+    p = doc.add_paragraph()
+    p.alignment = WD_ALIGN_PARAGRAPH.CENTER
+    p.paragraph_format.space_after = Pt(30)
+    r = p.add_run("Настройка сетевых ограничений")
+    r.bold = True
+    r.font.size = Pt(20)
+    para(
+        doc,
+        "Дисциплина: «Управление работами и разработка программного обеспечения облачных систем»",
+        align="center",
+        first_line=0,
+    )
+    para(
+        doc,
+        "Результат обучения: РО 3.2. Эксплуатировать облачные системы",
+        align="center",
+        first_line=0,
+    )
+    para(
+        doc,
+        "Объект: Cloud Application после reverse proxy и HTTPS (ЛР 42)",
+        align="center",
+        first_line=0,
+    )
     doc.add_paragraph()
-    t = doc.add_table(rows=4, cols=2); t.style = "Table Grid"; t.alignment = WD_TABLE_ALIGNMENT.CENTER
-    for row, (k, v) in zip(t.rows, [("Выполнил", "студент ______________________"), ("Группа", "______________________"), ("Проверил", "преподаватель ______________________"), ("Дата выполнения", "09.12.2026")]):
-        set_cell_text(row.cells[0], k, bold=True, size=12); set_cell_text(row.cells[1], v, size=12)
-        row.cells[0].width = Cm(5); row.cells[1].width = Cm(10)
-    doc.add_paragraph(); para(doc, "2026", align="center", first_line=0, size=14); doc.add_page_break()
+    t = doc.add_table(rows=4, cols=2)
+    t.style = "Table Grid"
+    t.alignment = WD_TABLE_ALIGNMENT.CENTER
+    for row, (k, v) in zip(
+        t.rows,
+        [
+            ("Выполнил", "студент ______________________"),
+            ("Группа", "______________________"),
+            ("Проверил", "преподаватель ______________________"),
+            ("Дата выполнения", "09.12.2026"),
+        ],
+    ):
+        set_cell_text(row.cells[0], k, bold=True, size=12)
+        set_cell_text(row.cells[1], v, size=12)
+        row.cells[0].width = Cm(5)
+        row.cells[1].width = Cm(10)
+    doc.add_paragraph()
+    para(doc, "2026", align="center", first_line=0, size=14)
+    doc.add_page_break()
 
     heading(doc, "Содержание", 1)
-    for item in ["1. Цель работы", "2. Среда и исходная архитектура", "3. Политика UFW (Linux-VM)",
-                 "4. Ограничение на уровне Nginx", "5. Журналы и диагностика уровней отказа",
-                 "6. Эксплуатационный паспорт", "7. Ответы на контрольные вопросы", "8. Вывод",
-                 "Приложение А. Воспроизведение", "Приложение Б. Файлы отчёта"]:
-        p = doc.add_paragraph(); p.paragraph_format.space_after = Pt(2); run = p.add_run(item); run.font.size = Pt(12)
+    for item in [
+        "1. Цель работы",
+        "2. Среда и исходная архитектура",
+        "3. Политика UFW (Linux-VM)",
+        "4. Ограничение на уровне Nginx",
+        "5. Журналы и диагностика уровней отказа",
+        "6. Эксплуатационный паспорт",
+        "7. Ответы на контрольные вопросы",
+        "8. Вывод",
+        "Приложение А. Воспроизведение",
+        "Приложение Б. Файлы отчёта",
+    ]:
+        p = doc.add_paragraph()
+        p.paragraph_format.space_after = Pt(2)
+        run = p.add_run(item)
+        run.font.size = Pt(12)
     doc.add_page_break()
 
     heading(doc, "1. Цель работы", 1)
-    para(doc, "Сформировать навыки настройки сетевых ограничений облачного приложения поверх архитектуры ЛР №42 (reverse proxy + HTTPS): определить внешние и внутренние точки доступа, IP разрешённого клиента, исследовать и настроить межсетевой экран Linux (UFW) для портов 80/443, проверить разрешённые и запрещённые сценарии, применить дополнительное ограничение на уровне Nginx (allow/deny к отдельному ресурсу), научиться различать сетевую блокировку, прикладной запрет и отказ компонента, оформить воспроизводимую конфигурацию сетевой защиты.")
+    para(
+        doc,
+        "Сформировать навыки настройки сетевых ограничений облачного приложения поверх архитектуры ЛР №42 (reverse proxy + HTTPS): определить внешние и внутренние точки доступа, IP разрешённого клиента, исследовать и настроить межсетевой экран Linux (UFW) для портов 80/443, проверить разрешённые и запрещённые сценарии, применить дополнительное ограничение на уровне Nginx (allow/deny к отдельному ресурсу), научиться различать сетевую блокировку, прикладной запрет и отказ компонента, оформить воспроизводимую конфигурацию сетевой защиты.",
+    )
     heading(doc, "2. Среда и исходная архитектура", 1)
-    para(doc, "После ЛР №42 приложение доступно по https://cloudapp.test: Nginx принимает :80 (301) и :443 (TLS), app публикуется только на 127.0.0.1:8080, db/notification портов наружу не имеют. HTTPS обеспечивает шифрование и проверку подлинности сервера, но не определяет, кому разрешено соединение. В фактической среде (Windows-host + Docker Desktop, LAB_IP 192.168.0.20) хостового Linux/UFW нет: сетевая часть проверена публикацией Nginx только на loopback, прикладная — полностью; UFW оформлен файлами для Linux-VM. Это отклонение зафиксировано в журнале.")
-    doc.add_picture(str(arch_png), width=Cm(16.5)); doc.paragraphs[-1].alignment = WD_ALIGN_PARAGRAPH.CENTER
+    para(
+        doc,
+        "После ЛР №42 приложение доступно по https://cloudapp.test: Nginx принимает :80 (301) и :443 (TLS), app публикуется только на 127.0.0.1:8080, db/notification портов наружу не имеют. HTTPS обеспечивает шифрование и проверку подлинности сервера, но не определяет, кому разрешено соединение. В фактической среде (Windows-host + Docker Desktop, LAB_IP 192.168.0.20) хостового Linux/UFW нет: сетевая часть проверена публикацией Nginx только на loopback, прикладная — полностью; UFW оформлен файлами для Linux-VM. Это отклонение зафиксировано в журнале.",
+    )
+    doc.add_picture(str(arch_png), width=Cm(16.5))
+    doc.paragraphs[-1].alignment = WD_ALIGN_PARAGRAPH.CENTER
     caption(doc, "Рисунок 1 — Сетевая защита Cloud Application")
-    table(doc, ["Параметр", "Значение"], [
-        ("VM_LAB_IP / CLIENT_IP", "192.168.0.20 / 192.168.0.20 (один хост; на VM — Host-only адреса)"),
-        ("Внешние точки", "Nginx :80 (301 → HTTPS), :443 (TLS)"),
-        ("Внутренние точки", "app:8000 (127.0.0.1:8080 host), db:5432, notification:9000 — без host-портов"),
-        ("Проверка чужих портов", "8080/5432/9000 по сетевому адресу: False"),
-    ], widths=[6.0, 10.0])
+    table(
+        doc,
+        ["Параметр", "Значение"],
+        [
+            (
+                "VM_LAB_IP / CLIENT_IP",
+                "192.168.0.20 / 192.168.0.20 (один хост; на VM — Host-only адреса)",
+            ),
+            ("Внешние точки", "Nginx :80 (301 → HTTPS), :443 (TLS)"),
+            (
+                "Внутренние точки",
+                "app:8000 (127.0.0.1:8080 host), db:5432, notification:9000 — без host-портов",
+            ),
+            ("Проверка чужих портов", "8080/5432/9000 по сетевому адресу: False"),
+        ],
+        widths=[6.0, 10.0],
+    )
     heading(doc, "3. Политика UFW (Linux-VM)", 1)
-    para(doc, "На Linux-VM Nginx дополнительно ограничивается адресами listen VM_LAB_IP:80 и VM_LAB_IP:443 ssl (бэкап cloudapp.lr43.bak, nginx -t, reload). Правила UFW строятся безопасно: перед включением сохраняется SSH-доступ и бэкап /etc/ufw; блокирующие deny для 80/443 добавляются первыми, разрешающие allow для CLIENT_IP вставляются выше (ufw insert 1), поэтому первое совпадение для своего клиента — ALLOW. Скрипт deploy/network-policy/cloudapp-lr43-network-policy.sh идемпотентен (apply/remove/status), не включает выключенный firewall сам и не трогает SSH. В текущем Windows-запуске смена правил пропущена без прав администратора и зафиксирована в evidence с точными командами.")
-    code(doc, """sudo ufw insert 1 deny in on "$LAB_IF" from any to "$VM_LAB_IP" port 80 proto tcp comment 'LR43 deny HTTP others'
+    para(
+        doc,
+        "На Linux-VM Nginx дополнительно ограничивается адресами listen VM_LAB_IP:80 и VM_LAB_IP:443 ssl (бэкап cloudapp.lr43.bak, nginx -t, reload). Правила UFW строятся безопасно: перед включением сохраняется SSH-доступ и бэкап /etc/ufw; блокирующие deny для 80/443 добавляются первыми, разрешающие allow для CLIENT_IP вставляются выше (ufw insert 1), поэтому первое совпадение для своего клиента — ALLOW. Скрипт deploy/network-policy/cloudapp-lr43-network-policy.sh идемпотентен (apply/remove/status), не включает выключенный firewall сам и не трогает SSH. В текущем Windows-запуске смена правил пропущена без прав администратора и зафиксирована в evidence с точными командами.",
+    )
+    code(
+        doc,
+        """sudo ufw insert 1 deny in on "$LAB_IF" from any to "$VM_LAB_IP" port 80 proto tcp comment 'LR43 deny HTTP others'
 sudo ufw insert 1 deny in on "$LAB_IF" from any to "$VM_LAB_IP" port 443 proto tcp comment 'LR43 deny HTTPS others'
 sudo ufw insert 1 allow in on "$LAB_IF" from "$CLIENT_IP" to "$VM_LAB_IP" port 80 proto tcp comment 'LR43 allow HTTP client'
 sudo ufw insert 1 allow in on "$LAB_IF" from "$CLIENT_IP" to "$VM_LAB_IP" port 443 proto tcp comment 'LR43 allow HTTPS client'
-sudo ufw status numbered""")
+sudo ufw status numbered""",
+    )
     heading(doc, "4. Ограничение на уровне Nginx", 1)
-    para(doc, "Отдельный ресурс /lr43-access-check обрабатывается самим Nginx (alias на www/access-check.txt, default_type text/plain) без изменения кода приложения. Директивы проверяются до первого совпадения: allow разрешённого IP → 200 «access granted», deny all → 403. Эксперимент выполнен полностью: 200 (allow) → временный deny-only + reload → 403 при TcpTestSucceeded=True и живом /status=200 → восстановленный allow → снова 200. В Windows-контейнере клиент виден как шлюз Docker-сети 172.19.0.1, поэтому в конфиге обе записи: CLIENT_IP для Linux-VM и шлюз для локальной среды.")
-    code(doc, """location = /lr43-access-check {
+    para(
+        doc,
+        "Отдельный ресурс /lr43-access-check обрабатывается самим Nginx (alias на www/access-check.txt, default_type text/plain) без изменения кода приложения. Директивы проверяются до первого совпадения: allow разрешённого IP → 200 «access granted», deny all → 403. Эксперимент выполнен полностью: 200 (allow) → временный deny-only + reload → 403 при TcpTestSucceeded=True и живом /status=200 → восстановленный allow → снова 200. В Windows-контейнере клиент виден как шлюз Docker-сети 172.19.0.1, поэтому в конфиге обе записи: CLIENT_IP для Linux-VM и шлюз для локальной среды.",
+    )
+    code(
+        doc,
+        """location = /lr43-access-check {
     allow 192.168.0.20;   # Linux-VM: CLIENT_IP
     allow 172.19.0.1;     # Windows/Docker publish: шлюз
     deny all;
     alias /var/www/cloudapp-lr43/access-check.txt;
     default_type text/plain;
 }
-# факт: access-check=200, denied-check=403, status-still=200, restored-check=200""")
+# факт: access-check=200, denied-check=403, status-still=200, restored-check=200""",
+    )
     heading(doc, "5. Журналы и диагностика уровней отказа", 1)
-    doc.add_picture(str(levels_png), width=Cm(14.5)); doc.paragraphs[-1].alignment = WD_ALIGN_PARAGRAPH.CENTER
+    doc.add_picture(str(levels_png), width=Cm(14.5))
+    doc.paragraphs[-1].alignment = WD_ALIGN_PARAGRAPH.CENTER
     caption(doc, "Рисунок 2 — Уровни отказа и их признаки")
-    para(doc, "Журнал Nginx (cloudapp.access.log/error.log) показывает 200 и 403 для /lr43-access-check и «access forbidden by rule» в error.log при deny — запрос дошёл до прикладного уровня. При UFW-блокировке нового TCP-соединения HTTP-запроса нет и в access.log записи не будет; события видны в journalctl -k / /var/log/ufw.log ([UFW BLOCK] SRC/DST/DPT). Третий уровень — 502 Bad Gateway при остановленном приложении (исследован в ЛР 42). Внутренние компоненты после всех экспериментов целы: pg_isready accepting, notification running, /status 200.")
+    para(
+        doc,
+        "Журнал Nginx (cloudapp.access.log/error.log) показывает 200 и 403 для /lr43-access-check и «access forbidden by rule» в error.log при deny — запрос дошёл до прикладного уровня. При UFW-блокировке нового TCP-соединения HTTP-запроса нет и в access.log записи не будет; события видны в journalctl -k / /var/log/ufw.log ([UFW BLOCK] SRC/DST/DPT). Третий уровень — 502 Bad Gateway при остановленном приложении (исследован в ЛР 42). Внутренние компоненты после всех экспериментов целы: pg_isready accepting, notification running, /status 200.",
+    )
     heading(doc, "6. Эксплуатационный паспорт", 1)
-    table(doc, ["Параметр", "Факт"], [
-        ("hostname / LAB_IP", "DESKTOP-3FUHFLF / 192.168.0.20"),
-        ("Внешний вход", "Nginx :80→301, :443 TLS; прямой 8080/5432/9000 недоступен"),
-        ("UFW (Linux-VM)", "allow CLIENT_IP:80/443 выше deny any; скрипт deploy/network-policy/*"),
-        ("Nginx-ресурс", "/lr43-access-check: allow→200, deny→403 (восстановлен allow)"),
-        ("HTTPS /status", "200"),
-    ], widths=[6.0, 10.0])
+    table(
+        doc,
+        ["Параметр", "Факт"],
+        [
+            ("hostname / LAB_IP", "DESKTOP-3FUHFLF / 192.168.0.20"),
+            (
+                "Внешний вход",
+                "Nginx :80→301, :443 TLS; прямой 8080/5432/9000 недоступен",
+            ),
+            (
+                "UFW (Linux-VM)",
+                "allow CLIENT_IP:80/443 выше deny any; скрипт deploy/network-policy/*",
+            ),
+            (
+                "Nginx-ресурс",
+                "/lr43-access-check: allow→200, deny→403 (восстановлен allow)",
+            ),
+            ("HTTPS /status", "200"),
+        ],
+        widths=[6.0, 10.0],
+    )
     heading(doc, "7. Ответы на контрольные вопросы", 1)
     qa = [
-        ("HTTPS защищает от всех угроз?", "Нет: шифрует канал и удостоверяет сервер, но не решает, каким IP разрешено соединение; нужны firewall и аутентификация."),
-        ("allow против deny по умолчанию?", "Безопаснее default deny с точечными allow: всё неразрешённое отсекается, а не пропускается."),
-        ("deny против reject?", "deny молча отбрасывает; reject отвечает отказом — deny хуже для диагностики снаружи, но скрывает службу."),
-        ("Зачем insert 1?", "UFW применяет первое совпадение: разрешающее правило клиента должно быть выше общего deny."),
-        ("UFW и Docker-порты?", "Обычное правило UFW может не сработать для опубликованных Docker-портов (Docker правит свои цепочки) — для app-порта нужен DOCKER-USER (ЛР 40), для хостового Nginx применим UFW."),
-        ("403 против 502?", "403 — Nginx запретил ресурс по allow/deny (приложение живо); 502 — прокси не достучался до приложения."),
-        ("Что дают SRC/DST/DPT в UFW-логе?", "Адреса источника/назначения и порт назначения заблокированного пакета."),
-        ("Фильтрация по IP заменяет авторизацию?", "Нет: IP — сетевой уровень; пользователь проходит ещё аутентификацию и права в приложении."),
+        (
+            "HTTPS защищает от всех угроз?",
+            "Нет: шифрует канал и удостоверяет сервер, но не решает, каким IP разрешено соединение; нужны firewall и аутентификация.",
+        ),
+        (
+            "allow против deny по умолчанию?",
+            "Безопаснее default deny с точечными allow: всё неразрешённое отсекается, а не пропускается.",
+        ),
+        (
+            "deny против reject?",
+            "deny молча отбрасывает; reject отвечает отказом — deny хуже для диагностики снаружи, но скрывает службу.",
+        ),
+        (
+            "Зачем insert 1?",
+            "UFW применяет первое совпадение: разрешающее правило клиента должно быть выше общего deny.",
+        ),
+        (
+            "UFW и Docker-порты?",
+            "Обычное правило UFW может не сработать для опубликованных Docker-портов (Docker правит свои цепочки) — для app-порта нужен DOCKER-USER (ЛР 40), для хостового Nginx применим UFW.",
+        ),
+        (
+            "403 против 502?",
+            "403 — Nginx запретил ресурс по allow/deny (приложение живо); 502 — прокси не достучался до приложения.",
+        ),
+        (
+            "Что дают SRC/DST/DPT в UFW-логе?",
+            "Адреса источника/назначения и порт назначения заблокированного пакета.",
+        ),
+        (
+            "Фильтрация по IP заменяет авторизацию?",
+            "Нет: IP — сетевой уровень; пользователь проходит ещё аутентификацию и права в приложении.",
+        ),
     ]
     for i, (q, a) in enumerate(qa, 1):
-        p = doc.add_paragraph(); p.paragraph_format.space_after = Pt(4); p.paragraph_format.line_spacing = 1.1; p.alignment = WD_ALIGN_PARAGRAPH.JUSTIFY
-        r1 = p.add_run(f"{i}. {q} "); r1.bold = True; r1.font.size = Pt(11)
-        r2 = p.add_run(a); r2.font.size = Pt(11)
+        p = doc.add_paragraph()
+        p.paragraph_format.space_after = Pt(4)
+        p.paragraph_format.line_spacing = 1.1
+        p.alignment = WD_ALIGN_PARAGRAPH.JUSTIFY
+        r1 = p.add_run(f"{i}. {q} ")
+        r1.bold = True
+        r1.font.size = Pt(11)
+        r2 = p.add_run(a)
+        r2.font.size = Pt(11)
     heading(doc, "8. Вывод", 1)
-    para(doc, "Поверх HTTPS-прокси ЛР 42 применена двухслойная защита: на Linux-VM — UFW (VM_LAB_IP:80/443 только для CLIENT_IP, allow выше deny), на уровне Nginx — allow/deny к диагностическому ресурсу. Экспериментально подтверждены разрешённый доступ (200), прикладной запрет (403 при живом /status) и сохранение внутренних сервисов; временная сетевая блокировка без прав администратора честно зафиксирована с воспроизводимыми командами. Политика оставлена включённой для ЛР 44.")
+    para(
+        doc,
+        "Поверх HTTPS-прокси ЛР 42 применена двухслойная защита: на Linux-VM — UFW (VM_LAB_IP:80/443 только для CLIENT_IP, allow выше deny), на уровне Nginx — allow/deny к диагностическому ресурсу. Экспериментально подтверждены разрешённый доступ (200), прикладной запрет (403 при живом /status) и сохранение внутренних сервисов; временная сетевая блокировка без прав администратора честно зафиксирована с воспроизводимыми командами. Политика оставлена включённой для ЛР 44.",
+    )
     heading(doc, "Приложение А. Воспроизведение", 1)
     code(doc, "cd labs/lab-43\nbash scripts/lr43/run_lab43.sh")
-    para(doc, "Журнал — docs/lr43_evidence.txt. На Linux-VM дополнительно: правка listen на VM_LAB_IP, sudo ufw logging low, journalctl -k | grep UFW.")
+    para(
+        doc,
+        "Журнал — docs/lr43_evidence.txt. На Linux-VM дополнительно: правка listen на VM_LAB_IP, sudo ufw logging low, journalctl -k | grep UFW.",
+    )
     heading(doc, "Приложение Б. Файлы отчёта", 1)
-    table(doc, ["Файл", "Содержание"], [
-        ("labs/lab-43/deploy/network-policy/cloudapp-lr43-network-policy.sh", "идемпотентная политика UFW"),
-        ("labs/lab-43/deploy/network-policy/network-policy-lr43.env.example", "LAB_IF/VM_LAB_IP/CLIENT_IP"),
-        ("labs/lab-43/deploy/nginx/cloudapp.https.conf", "Nginx с /lr43-access-check"),
-        ("labs/lab-43/www/access-check.txt", "тело диагностического ресурса"),
-        ("labs/lab-43/scripts/lr43/run_lab43.sh", "автоматизированный сценарий ЛР"),
-        ("labs/lab-43/docs/lr43_evidence.txt", "полный журнал выполнения"),
-        ("labs/lab-43/docs/lr43_report.docx", "настоящий отчёт"),
-    ], widths=[8.5, 7.5])
+    table(
+        doc,
+        ["Файл", "Содержание"],
+        [
+            (
+                "labs/lab-43/deploy/network-policy/cloudapp-lr43-network-policy.sh",
+                "идемпотентная политика UFW",
+            ),
+            (
+                "labs/lab-43/deploy/network-policy/network-policy-lr43.env.example",
+                "LAB_IF/VM_LAB_IP/CLIENT_IP",
+            ),
+            (
+                "labs/lab-43/deploy/nginx/cloudapp.https.conf",
+                "Nginx с /lr43-access-check",
+            ),
+            ("labs/lab-43/www/access-check.txt", "тело диагностического ресурса"),
+            ("labs/lab-43/scripts/lr43/run_lab43.sh", "автоматизированный сценарий ЛР"),
+            ("labs/lab-43/docs/lr43_evidence.txt", "полный журнал выполнения"),
+            ("labs/lab-43/docs/lr43_report.docx", "настоящий отчёт"),
+        ],
+        widths=[8.5, 7.5],
+    )
     doc.core_properties.title = "Отчёт по лабораторной работе № 43"
     doc.core_properties.subject = "Настройка сетевых ограничений"
     doc.core_properties.author = "Cloud Application project"
@@ -338,7 +541,10 @@ sudo ufw status numbered""")
 
 
 if __name__ == "__main__":
-    arch = DOCS / "lr43_arch.png"; levels = DOCS / "lr43_levels.png"
-    build_arch_diagram(arch); build_levels_diagram(levels)
-    out = DOCS / "lr43_report.docx"; build_docx(arch, levels, out)
+    arch = DOCS / "lr43_arch.png"
+    levels = DOCS / "lr43_levels.png"
+    build_arch_diagram(arch)
+    build_levels_diagram(levels)
+    out = DOCS / "lr43_report.docx"
+    build_docx(arch, levels, out)
     print(f"OK: {out} ({out.stat().st_size} bytes)")

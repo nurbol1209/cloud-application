@@ -105,7 +105,16 @@ def table(doc, headers, rows, widths=None, size=10):
     return t
 
 
-def para(doc, text, bold=False, italic=False, size=12, align="justify", space_after=6, first_line=1.25):
+def para(
+    doc,
+    text,
+    bold=False,
+    italic=False,
+    size=12,
+    align="justify",
+    space_after=6,
+    first_line=1.25,
+):
     p = doc.add_paragraph()
     p.paragraph_format.space_after = Pt(space_after)
     p.paragraph_format.line_spacing = 1.15
@@ -180,8 +189,6 @@ def add_page_number(paragraph):
     run.font.size = Pt(10)
 
 
-
-
 def build_chain_diagram(path: Path, title: str, boxes, edges, note: str):
     img = Image.new("RGB", (1700, 760), "white")
     d = ImageDraw.Draw(img)
@@ -195,100 +202,259 @@ def build_chain_diagram(path: Path, title: str, boxes, edges, note: str):
 
 
 def build_arch_diagram(path: Path):
-    build_chain_diagram(path, "Рисунок 1. Хранение данных и резервное копирование (ЛР 44)", [
-        ((40, 170, 330, 330), "Docker Volume\npostgres_data\nпостоянное хранение", "#DCE9F7", "#2F5597"),
-        ((430, 160, 760, 340), "pg_dump\nPlain .sql / Custom .dump\nво временный файл", "#E2F0D9", "#548235"),
-        ((860, 160, 1190, 340), "backups/\nchmod 700, umask 077\nвне контейнера", "#FFF2CC", "#BF9000"),
-        ((1290, 170, 1600, 330), "Тестовые БД\npsql / pg_restore\nвосстановление", "#FCE4EC", "#C00000"),
-    ], [((330, 250), (430, 250), "dump"), ((760, 250), (860, 250), "store"), ((1190, 250), (1290, 250), "restore")],
-        "Том переживает пересоздание контейнера, но не ошибочное удаление: нужна отдельная копия. Восстановление - только в тестовые БД.")
+    build_chain_diagram(
+        path,
+        "Рисунок 1. Хранение данных и резервное копирование (ЛР 44)",
+        [
+            (
+                (40, 170, 330, 330),
+                "Docker Volume\npostgres_data\nпостоянное хранение",
+                "#DCE9F7",
+                "#2F5597",
+            ),
+            (
+                (430, 160, 760, 340),
+                "pg_dump\nPlain .sql / Custom .dump\nво временный файл",
+                "#E2F0D9",
+                "#548235",
+            ),
+            (
+                (860, 160, 1190, 340),
+                "backups/\nchmod 700, umask 077\nвне контейнера",
+                "#FFF2CC",
+                "#BF9000",
+            ),
+            (
+                (1290, 170, 1600, 330),
+                "Тестовые БД\npsql / pg_restore\nвосстановление",
+                "#FCE4EC",
+                "#C00000",
+            ),
+        ],
+        [
+            ((330, 250), (430, 250), "dump"),
+            ((760, 250), (860, 250), "store"),
+            ((1190, 250), (1290, 250), "restore"),
+        ],
+        "Том переживает пересоздание контейнера, но не ошибочное удаление: нужна отдельная копия. Восстановление - только в тестовые БД.",
+    )
 
 
 def build_docx(arch_png: Path, out: Path):
     doc = Document()
     section = doc.sections[0]
-    section.page_width = Cm(21); section.page_height = Cm(29.7)
-    section.left_margin = Cm(2.5); section.right_margin = Cm(1.5)
-    section.top_margin = Cm(2); section.bottom_margin = Cm(2)
-    normal = doc.styles["Normal"]; normal.font.name = "Times New Roman"; normal.font.size = Pt(12)
+    section.page_width = Cm(21)
+    section.page_height = Cm(29.7)
+    section.left_margin = Cm(2.5)
+    section.right_margin = Cm(1.5)
+    section.top_margin = Cm(2)
+    section.bottom_margin = Cm(2)
+    normal = doc.styles["Normal"]
+    normal.font.name = "Times New Roman"
+    normal.font.size = Pt(12)
     normal.paragraph_format.space_after = Pt(6)
     footer = section.footer.paragraphs[0]
     footer.alignment = WD_ALIGN_PARAGRAPH.CENTER
     add_page_number(footer)
 
-    p = doc.add_paragraph(); p.alignment = WD_ALIGN_PARAGRAPH.CENTER; p.paragraph_format.space_before = Pt(90)
-    r = p.add_run("ОТЧЁТ"); r.bold = True; r.font.size = Pt(30)
-    p = doc.add_paragraph(); p.alignment = WD_ALIGN_PARAGRAPH.CENTER
-    r = p.add_run("по лабораторной работе № 44"); r.font.size = Pt(18)
-    p = doc.add_paragraph(); p.alignment = WD_ALIGN_PARAGRAPH.CENTER; p.paragraph_format.space_after = Pt(30)
-    r = p.add_run("Резервное копирование и восстановление базы данных"); r.bold = True; r.font.size = Pt(20)
-    para(doc, "Дисциплина: «Управление работами и разработка программного обеспечения облачных систем»", align="center", first_line=0)
-    para(doc, "Результат обучения: РО 3.2. Эксплуатировать облачные системы", align="center", first_line=0)
-    para(doc, "Объект: PostgreSQL системы Cloud Application (после ЛР 43)", align="center", first_line=0)
+    p = doc.add_paragraph()
+    p.alignment = WD_ALIGN_PARAGRAPH.CENTER
+    p.paragraph_format.space_before = Pt(90)
+    r = p.add_run("ОТЧЁТ")
+    r.bold = True
+    r.font.size = Pt(30)
+    p = doc.add_paragraph()
+    p.alignment = WD_ALIGN_PARAGRAPH.CENTER
+    r = p.add_run("по лабораторной работе № 44")
+    r.font.size = Pt(18)
+    p = doc.add_paragraph()
+    p.alignment = WD_ALIGN_PARAGRAPH.CENTER
+    p.paragraph_format.space_after = Pt(30)
+    r = p.add_run("Резервное копирование и восстановление базы данных")
+    r.bold = True
+    r.font.size = Pt(20)
+    para(
+        doc,
+        "Дисциплина: «Управление работами и разработка программного обеспечения облачных систем»",
+        align="center",
+        first_line=0,
+    )
+    para(
+        doc,
+        "Результат обучения: РО 3.2. Эксплуатировать облачные системы",
+        align="center",
+        first_line=0,
+    )
+    para(
+        doc,
+        "Объект: PostgreSQL системы Cloud Application (после ЛР 43)",
+        align="center",
+        first_line=0,
+    )
     doc.add_paragraph()
-    t = doc.add_table(rows=4, cols=2); t.style = "Table Grid"; t.alignment = WD_TABLE_ALIGNMENT.CENTER
-    for row, (k, v) in zip(t.rows, [("Выполнил", "студент ______________________"), ("Группа", "______________________"), ("Проверил", "преподаватель ______________________"), ("Дата выполнения", "09.12.2026")]):
-        set_cell_text(row.cells[0], k, bold=True, size=12); set_cell_text(row.cells[1], v, size=12)
-        row.cells[0].width = Cm(5); row.cells[1].width = Cm(10)
-    doc.add_paragraph(); para(doc, "2026", align="center", first_line=0, size=14); doc.add_page_break()
+    t = doc.add_table(rows=4, cols=2)
+    t.style = "Table Grid"
+    t.alignment = WD_TABLE_ALIGNMENT.CENTER
+    for row, (k, v) in zip(
+        t.rows,
+        [
+            ("Выполнил", "студент ______________________"),
+            ("Группа", "______________________"),
+            ("Проверил", "преподаватель ______________________"),
+            ("Дата выполнения", "09.12.2026"),
+        ],
+    ):
+        set_cell_text(row.cells[0], k, bold=True, size=12)
+        set_cell_text(row.cells[1], v, size=12)
+        row.cells[0].width = Cm(5)
+        row.cells[1].width = Cm(10)
+    doc.add_paragraph()
+    para(doc, "2026", align="center", first_line=0, size=14)
+    doc.add_page_break()
 
     heading(doc, "Содержание", 1)
-    for item in ["1. Цель работы", "2. Хранение данных и подготовка", "3. Копии в форматах Plain и Custom",
-                 "4. Восстановление в тестовые базы", "5. Потеря данных и повторное восстановление",
-                 "6. Автоматизация и RPO", "7. Ответы на контрольные вопросы", "8. Вывод",
-                 "Приложение А. Воспроизведение", "Приложение Б. Файлы отчёта"]:
-        p = doc.add_paragraph(); p.paragraph_format.space_after = Pt(2); run = p.add_run(item); run.font.size = Pt(12)
+    for item in [
+        "1. Цель работы",
+        "2. Хранение данных и подготовка",
+        "3. Копии в форматах Plain и Custom",
+        "4. Восстановление в тестовые базы",
+        "5. Потеря данных и повторное восстановление",
+        "6. Автоматизация и RPO",
+        "7. Ответы на контрольные вопросы",
+        "8. Вывод",
+        "Приложение А. Воспроизведение",
+        "Приложение Б. Файлы отчёта",
+    ]:
+        p = doc.add_paragraph()
+        p.paragraph_format.space_after = Pt(2)
+        run = p.add_run(item)
+        run.font.size = Pt(12)
     doc.add_page_break()
 
     heading(doc, "1. Цель работы", 1)
-    para(doc, "Сформировать навыки резервного копирования и восстановления базы данных многокомпонентного Cloud Application: исследовать архитектуру хранения (Docker Volume против логической копии), определить параметры PostgreSQL и постоянного хранилища, подготовить контрольные данные, создать копии в различных форматах (Plain и Custom), восстановить их в отдельные тестовые базы, смоделировать потерю данных и повторное восстановление, исследовать влияние момента копии на полноту (RPO), автоматизировать копирование и подтвердить сохранность приложения и сетевой защиты.")
+    para(
+        doc,
+        "Сформировать навыки резервного копирования и восстановления базы данных многокомпонентного Cloud Application: исследовать архитектуру хранения (Docker Volume против логической копии), определить параметры PostgreSQL и постоянного хранилища, подготовить контрольные данные, создать копии в различных форматах (Plain и Custom), восстановить их в отдельные тестовые базы, смоделировать потерю данных и повторное восстановление, исследовать влияние момента копии на полноту (RPO), автоматизировать копирование и подтвердить сохранность приложения и сетевой защиты.",
+    )
     heading(doc, "2. Хранение данных и подготовка", 1)
-    doc.add_picture(str(arch_png), width=Cm(16.5)); doc.paragraphs[-1].alignment = WD_ALIGN_PARAGRAPH.CENTER
+    doc.add_picture(str(arch_png), width=Cm(16.5))
+    doc.paragraphs[-1].alignment = WD_ALIGN_PARAGRAPH.CENTER
     caption(doc, "Рисунок 1 — Хранение данных и резервное копирование")
-    para(doc, "Данные лежат в именованном Docker Volume postgres_data (inspect Mounts в журнале); том переживает stop/recreate контейнера, но ошибочное удаление записей его не спасает. Используется полное логическое копирование отдельной БД (pg_dump без остановки приложения; копия БД не включает глобальные объекты кластера, например роли). Контрольные данные вынесены в отдельную схему lr44_lab.backup_test (identity-PK, NOT NULL description, 3 записи), чтобы не смешиваться с таблицами приложения. Параметры БД и пользователя прочитаны из окружения контейнера db; pg_isready — accepting connections.")
+    para(
+        doc,
+        "Данные лежат в именованном Docker Volume postgres_data (inspect Mounts в журнале); том переживает stop/recreate контейнера, но ошибочное удаление записей его не спасает. Используется полное логическое копирование отдельной БД (pg_dump без остановки приложения; копия БД не включает глобальные объекты кластера, например роли). Контрольные данные вынесены в отдельную схему lr44_lab.backup_test (identity-PK, NOT NULL description, 3 записи), чтобы не смешиваться с таблицами приложения. Параметры БД и пользователя прочитаны из окружения контейнера db; pg_isready — accepting connections.",
+    )
     heading(doc, "3. Копии в форматах Plain и Custom", 1)
-    para(doc, "Каталог backups создан вне контейнера с chmod 700, новые файлы — под umask 077. Одна серия BACKUP_ID дала две копии: Plain (.sql, pg_dump -Fp --no-owner --no-privileges, ~18K, читаемый SQL, восстановление psql) и Custom (.dump, pg_dump -Fc, ~26K, архив pg_restore с TOC). Обе писались сначала во временный .tmp и переименовывались только при успехе; бинарный dump идёт напрямую в файл без служебных заголовков обёрток (иначе архив портится, что уже наблюдалось в ЛР 41).")
-    table(doc, ["Формат", "Файл", "Восстановление", "Особенности"], [
-        ("Plain (-Fp)", "…sql (~18K)", "psql --single-transaction", "Текст SQL; --no-owner/--no-privileges упрощают учебное восстановление, но не воспроизводят все права"),
-        ("Custom (-Fc)", "…dump (~26K)", "pg_restore --list/--clean", "Сжатый архив с TOC; выборочное восстановление; основной формат следующих работ"),
-    ], widths=[3.2, 3.4, 5.0, 5.4])
+    para(
+        doc,
+        "Каталог backups создан вне контейнера с chmod 700, новые файлы — под umask 077. Одна серия BACKUP_ID дала две копии: Plain (.sql, pg_dump -Fp --no-owner --no-privileges, ~18K, читаемый SQL, восстановление psql) и Custom (.dump, pg_dump -Fc, ~26K, архив pg_restore с TOC). Обе писались сначала во временный .tmp и переименовывались только при успехе; бинарный dump идёт напрямую в файл без служебных заголовков обёрток (иначе архив портится, что уже наблюдалось в ЛР 41).",
+    )
+    table(
+        doc,
+        ["Формат", "Файл", "Восстановление", "Особенности"],
+        [
+            (
+                "Plain (-Fp)",
+                "…sql (~18K)",
+                "psql --single-transaction",
+                "Текст SQL; --no-owner/--no-privileges упрощают учебное восстановление, но не воспроизводят все права",
+            ),
+            (
+                "Custom (-Fc)",
+                "…dump (~26K)",
+                "pg_restore --list/--clean",
+                "Сжатый архив с TOC; выборочное восстановление; основной формат следующих работ",
+            ),
+        ],
+        widths=[3.2, 3.4, 5.0, 5.4],
+    )
     heading(doc, "4. Восстановление в тестовые базы", 1)
-    para(doc, "Созданы пустые базы из template0: cloudapp_lr44_sql (из .sql через psql с ON_ERROR_STOP и одной транзакцией) и cloudapp_lr44_restore (из .dump через pg_restore --no-owner --no-privileges --exit-on-error --single-transaction). В обеих контрольная таблица содержит те же 3 записи; основная БД при этом не переключалась, приложение через HTTPS продолжало работать.")
+    para(
+        doc,
+        "Созданы пустые базы из template0: cloudapp_lr44_sql (из .sql через psql с ON_ERROR_STOP и одной транзакцией) и cloudapp_lr44_restore (из .dump через pg_restore --no-owner --no-privileges --exit-on-error --single-transaction). В обеих контрольная таблица содержит те же 3 записи; основная БД при этом не переключалась, приложение через HTTPS продолжало работать.",
+    )
     heading(doc, "5. Потеря данных и повторное восстановление", 1)
-    para(doc, "В тестовой базе cloudapp_lr44_restore выполнено DELETE FROM lr44_lab.backup_test (count 3 → 0), в основной БД счётчик остался 3 — потеря изолирована. Повторное восстановление выполнено pg_restore с --clean --if-exists (опасный параметр: разрешён только для тестовой базы с именем cloudapp_lr44_* и отличной от основной): записи 1–3 снова на месте. Автоматическая защита имени в сценарии запрещает DELETE/--clean при несовпадении соглашения об именовании.")
+    para(
+        doc,
+        "В тестовой базе cloudapp_lr44_restore выполнено DELETE FROM lr44_lab.backup_test (count 3 → 0), в основной БД счётчик остался 3 — потеря изолирована. Повторное восстановление выполнено pg_restore с --clean --if-exists (опасный параметр: разрешён только для тестовой базы с именем cloudapp_lr44_* и отличной от основной): записи 1–3 снова на месте. Автоматическая защита имени в сценарии запрещает DELETE/--clean при несовпадении соглашения об именовании.",
+    )
     heading(doc, "6. Автоматизация и RPO", 1)
-    para(doc, "Сценарий scripts/backup.sh (наследие ЛР 41, формализовано в ЛР 44): читает DB_USER/DB_NAME из контейнера, пишет во временный файл, проверяет непустоту и pg_restore --list, атомарно переименовывает и считает SHA-256; trap удаляет временный файл при сбое. Копии и .sql исключены из Git. Отдельный RPO-эксперимент ЛР 41 (v1: 1–3, v2: 1–5, запись без копии потеряна) показывает, что полнота восстановления определяется моментом копии: изменения после неё из архива не восстанавливаются.")
-    code(doc, """$ bash scripts/backup.sh
+    para(
+        doc,
+        "Сценарий scripts/backup.sh (наследие ЛР 41, формализовано в ЛР 44): читает DB_USER/DB_NAME из контейнера, пишет во временный файл, проверяет непустоту и pg_restore --list, атомарно переименовывает и считает SHA-256; trap удаляет временный файл при сбое. Копии и .sql исключены из Git. Отдельный RPO-эксперимент ЛР 41 (v1: 1–3, v2: 1–5, запись без копии потеряна) показывает, что полнота восстановления определяется моментом копии: изменения после неё из архива не восстанавливаются.",
+    )
+    code(
+        doc,
+        """$ bash scripts/backup.sh
 Starting database backup (project=cloudapp-lr40, db=cloud_application)...
 Backup completed successfully
 File: .../backups/cloudapp_20261209_031358.dump  (26K)
-fdd95093... *cloudapp_20261209_031358.dump""")
+fdd95093... *cloudapp_20261209_031358.dump""",
+    )
     heading(doc, "7. Ответы на контрольные вопросы", 1)
     qa = [
-        ("Том против копии?", "Том — постоянное хранение рядом с данными; копия — отдельный архив для возврата после ошибочного удаления/повреждения."),
-        ("Логическое против физического копирования?", "Логическое сохраняет структуру и данные командами/SQL-архивом; физическое — файлы БД средствами PostgreSQL."),
-        ("Plain против Custom?", "Plain — текст SQL для psql; Custom — бинарный архив pg_restore с TOC, сжатием и выборочным восстановлением."),
-        ("Зачем временный .tmp?", "Незавершённый файл не должен приниматься за готовую копию; переименование — только после успеха."),
-        ("Опасность --clean?", "Удаляет объекты перед созданием: на основной БД это потеря данных, поэтому только тестовая база."),
-        ("Что такое RPO на эксперименте?", "Запись после последней копии невосстановима: потеря равна интервалу с момента копии."),
+        (
+            "Том против копии?",
+            "Том — постоянное хранение рядом с данными; копия — отдельный архив для возврата после ошибочного удаления/повреждения.",
+        ),
+        (
+            "Логическое против физического копирования?",
+            "Логическое сохраняет структуру и данные командами/SQL-архивом; физическое — файлы БД средствами PostgreSQL.",
+        ),
+        (
+            "Plain против Custom?",
+            "Plain — текст SQL для psql; Custom — бинарный архив pg_restore с TOC, сжатием и выборочным восстановлением.",
+        ),
+        (
+            "Зачем временный .tmp?",
+            "Незавершённый файл не должен приниматься за готовую копию; переименование — только после успеха.",
+        ),
+        (
+            "Опасность --clean?",
+            "Удаляет объекты перед созданием: на основной БД это потеря данных, поэтому только тестовая база.",
+        ),
+        (
+            "Что такое RPO на эксперименте?",
+            "Запись после последней копии невосстановима: потеря равна интервалу с момента копии.",
+        ),
     ]
     for i, (q, a) in enumerate(qa, 1):
-        p = doc.add_paragraph(); p.paragraph_format.space_after = Pt(4); p.paragraph_format.line_spacing = 1.1; p.alignment = WD_ALIGN_PARAGRAPH.JUSTIFY
-        r1 = p.add_run(f"{i}. {q} "); r1.bold = True; r1.font.size = Pt(11)
-        r2 = p.add_run(a); r2.font.size = Pt(11)
+        p = doc.add_paragraph()
+        p.paragraph_format.space_after = Pt(4)
+        p.paragraph_format.line_spacing = 1.1
+        p.alignment = WD_ALIGN_PARAGRAPH.JUSTIFY
+        r1 = p.add_run(f"{i}. {q} ")
+        r1.bold = True
+        r1.font.size = Pt(11)
+        r2 = p.add_run(a)
+        r2.font.size = Pt(11)
     heading(doc, "8. Вывод", 1)
-    para(doc, "Созданы и проверены две логические копии одной серии (Plain и Custom), обе восстановлены в изолированные тестовые базы, моделирование потери и повторное восстановление с --clean вернули контрольные записи без затрагивания основной БД. Автоматизация backup.sh и защита имён тестовых баз включены; приложение и сетевая защита ЛР 43 сохранены. Следующая работа (ЛР 45) исследует проверку целостности этих копий.")
+    para(
+        doc,
+        "Созданы и проверены две логические копии одной серии (Plain и Custom), обе восстановлены в изолированные тестовые базы, моделирование потери и повторное восстановление с --clean вернули контрольные записи без затрагивания основной БД. Автоматизация backup.sh и защита имён тестовых баз включены; приложение и сетевая защита ЛР 43 сохранены. Следующая работа (ЛР 45) исследует проверку целостности этих копий.",
+    )
     heading(doc, "Приложение А. Воспроизведение", 1)
     code(doc, "cd labs/lab-44\nbash scripts/lr44/run_lab44.sh")
-    para(doc, "Журнал — docs/lr44_evidence.txt. Копии лежат локально в backups/ и в Git не попадают.")
+    para(
+        doc,
+        "Журнал — docs/lr44_evidence.txt. Копии лежат локально в backups/ и в Git не попадают.",
+    )
     heading(doc, "Приложение Б. Файлы отчёта", 1)
-    table(doc, ["Файл", "Содержание"], [
-        ("labs/lab-44/scripts/backup.sh", "автоматизированное копирование Custom + SHA-256"),
-        ("labs/lab-44/scripts/lr44/run_lab44.sh", "автоматизированный сценарий ЛР"),
-        ("labs/lab-44/.gitignore", "backups/, *.dump, *.sql исключены"),
-        ("labs/lab-44/docs/lr44_evidence.txt", "полный журнал выполнения"),
-        ("labs/lab-44/docs/lr44_report.docx", "настоящий отчёт"),
-    ], widths=[8.5, 7.5])
+    table(
+        doc,
+        ["Файл", "Содержание"],
+        [
+            (
+                "labs/lab-44/scripts/backup.sh",
+                "автоматизированное копирование Custom + SHA-256",
+            ),
+            ("labs/lab-44/scripts/lr44/run_lab44.sh", "автоматизированный сценарий ЛР"),
+            ("labs/lab-44/.gitignore", "backups/, *.dump, *.sql исключены"),
+            ("labs/lab-44/docs/lr44_evidence.txt", "полный журнал выполнения"),
+            ("labs/lab-44/docs/lr44_report.docx", "настоящий отчёт"),
+        ],
+        widths=[8.5, 7.5],
+    )
     doc.core_properties.title = "Отчёт по лабораторной работе № 44"
     doc.core_properties.subject = "Резервное копирование и восстановление базы данных"
     doc.core_properties.author = "Cloud Application project"
@@ -298,5 +464,6 @@ fdd95093... *cloudapp_20261209_031358.dump""")
 if __name__ == "__main__":
     arch = DOCS / "lr44_arch.png"
     build_arch_diagram(arch)
-    out = DOCS / "lr44_report.docx"; build_docx(arch, out)
+    out = DOCS / "lr44_report.docx"
+    build_docx(arch, out)
     print(f"OK: {out} ({out.stat().st_size} bytes)")
