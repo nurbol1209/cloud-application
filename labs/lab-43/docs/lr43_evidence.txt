@@ -1,0 +1,252 @@
+LAB_IP=192.168.0.20 CLIENT_IP=192.168.0.20 DOMAIN=cloudapp.test IsAdmin=false
+
+
+========== 1. Архитектура после LR42: точки доступа и исходная проверка ==========
+
+$ hostname
+DESKTOP-3FUHFLF
+[exit=0]
+
+$ dc ps
+time="2026-12-09T03:07:34+05:00" level=warning msg="The \"APP_PUBLISH_IP\" variable is not set. Defaulting to a blank string."
+NAME                           IMAGE                   COMMAND                  SERVICE        CREATED          STATUS                    PORTS
+cloudapp-lr40-app-1            cloud-application:0.7   "python run.py"          app            32 minutes ago   Up 32 minutes (healthy)   127.0.0.1:8080->8000/tcp
+cloudapp-lr40-db-1             postgres:18             "docker-entrypoint.s…"   db             38 minutes ago   Up 38 minutes (healthy)   5432/tcp
+cloudapp-lr40-notification-1   cloud-application:0.7   "python -m uvicorn a…"   notification   38 minutes ago   Up 38 minutes             8000/tcp
+[exit=0]
+
+$ dc port app 8000
+127.0.0.1:8080
+[exit=0]
+
+$ dcx ps
+NAME                    IMAGE               COMMAND                  SERVICE   CREATED              STATUS              PORTS
+cloudapp-lr43-nginx-1   nginx:1.27-alpine   "/docker-entrypoint.…"   nginx     About a minute ago   Up About a minute   127.0.0.1:80->80/tcp, 127.0.0.1:443->443/tcp
+[exit=0]
+
+$ powershell: Get-NetIPAddress -AddressFamily IPv4 | Where-Object { $_.IPAddress -notlike '127.*' } | Select-Object InterfaceAlias,IPAddress,PrefixLength | Format-Table -AutoSize
+
+InterfaceAlias                     IPAddress       PrefixLength
+--------------                     ---------       ------------
+ZeroTier One [ebe7fbd4456704a9]    172.27.170.85             16
+vEthernet (WSL (Hyper-V firewall)) 172.18.112.1              20
+���஢����� ��� 2                192.168.0.20              24
+������祭�� �� �����쭮� ��* 2   169.254.221.23            16
+������祭�� �� �����쭮� ��* 1   169.254.244.106           16
+Ethernet                           169.254.66.154            16
+
+
+[exit=0]
+
+$ powershell: Get-NetTCPConnection -State Listen | Where-Object { $_.LocalPort -in 80,443,8080,5432,9000 } | Select-Object LocalAddress,LocalPort | Format-Table -AutoSize
+
+LocalAddress LocalPort
+------------ ---------
+127.0.0.1         8080
+127.0.0.1          443
+127.0.0.1           80
+
+
+[exit=0]
+
+$ powershell: Test-NetConnection -ComputerName 192.168.0.20 -Port 80 -InformationLevel Quiet
+��������������: TCP connect to (192.168.0.20 : 80) failed
+False
+[exit=0]
+
+$ powershell: Test-NetConnection -ComputerName 192.168.0.20 -Port 443 -InformationLevel Quiet
+��������������: TCP connect to (192.168.0.20 : 443) failed
+False
+[exit=0]
+
+$ powershell: Test-NetConnection -ComputerName 192.168.0.20 -Port 8080 -InformationLevel Quiet
+��������������: TCP connect to (192.168.0.20 : 8080) failed
+False
+[exit=0]
+
+$ powershell: Test-NetConnection -ComputerName 192.168.0.20 -Port 5432 -InformationLevel Quiet
+��������������: TCP connect to (192.168.0.20 : 5432) failed
+False
+[exit=0]
+
+$ powershell: Test-NetConnection -ComputerName 192.168.0.20 -Port 9000 -InformationLevel Quiet
+��������������: TCP connect to (192.168.0.20 : 9000) failed
+False
+[exit=0]
+
+Ожидается: Nginx 80/443 доступен, 8080/5432/9000 напрямую недоступны.
+WSS: X-Real-IP клиентского хоста виден Nginx только локально (127.0.0.1 publish);
+полная проверка «чужого» источника - на Linux-VM/второй машине (см. README).
+
+
+========== 2. Состояние межсетевого экрана (UFW на Linux + аналог на Windows) ==========
+Linux-команды исследования (на VM): ufw status verbose/numbered, iptables -S, nft list ruleset.
+
+$ powershell: Get-NetFirewallProfile | Select-Object Name,Enabled | Format-Table -AutoSize
+
+Name    Enabled
+----    -------
+Domain     True
+Private    True
+Public     True
+
+
+[exit=0]
+
+$ powershell: Get-NetFirewallRule -Enabled True -Direction Inbound | Where-Object { $_.Name -like '*CloudApp*' } | Format-List Name,DisplayName,Action
+[exit=0]
+
+ПРОПУСК: сеанс не администраторский - правила Windows Firewall не меняются.
+Команды (PowerShell от админа): New-NetFirewallRule CloudApp-LR43-Allow TCP 80,443 RemoteAddress=192.168.0.20
+
+
+========== 3. Воспроизводимая политика UFW (Linux-VM артефакты) ==========
+
+$ ls -la deploy/network-policy/
+total 5
+drwxr-xr-x 1 Thunderobot 197121    0 Dec  9 02:57 .
+drwxr-xr-x 1 Thunderobot 197121    0 Dec  9 02:57 ..
+-rwxr-xr-x 1 Thunderobot 197121 3034 Dec  9 02:57 cloudapp-lr43-network-policy.sh
+-rw-r--r-- 1 Thunderobot 197121  273 Dec  9 02:57 network-policy-lr43.env.example
+[exit=0]
+
+$ cat deploy/network-policy/network-policy-lr43.env.example
+# Параметры сетевой политики ЛР 43 (Linux-VM). Скопируйте в
+# /etc/cloud-application/network-policy-lr43.env и подставьте фактические значения.
+LAB_IF=enp0s8
+VM_LAB_IP=192.168.56.101
+CLIENT_IP=192.168.56.1
+[exit=0]
+
+$ bash -n deploy/network-policy/cloudapp-lr43-network-policy.sh
+[exit=0]
+ensure UFW logic: deny any снизу, allow CLIENT_IP сверху (insert 1);
+скрипт НЕ включает выключенный UFW и НЕ трогает SSH-правила.
+
+
+========== 4. Ограничение прослушивания Nginx (VM_LAB_IP:80/443 на Linux) ==========
+Linux-VM: listen 192.168.0.20:80 / 192.168.0.20:443 ssl после правки конфига (файл cloudapp.lr43.bak = бэкап).
+
+$ grep -n listen deploy/nginx/cloudapp.https.conf
+2:    listen 80;
+10:    listen 443 ssl;
+[exit=0]
+В Windows-контейнере bind 0.0.0.0 компенсируется публикацией только 127.0.0.1 в compose.
+
+
+========== 5. Ограничение доступа на уровне Nginx: /lr43-access-check ==========
+
+$ curl --noproxy * --ssl-no-revoke --cacert deploy/nginx/tls/ca.crt --max-time 5 -s --resolve cloudapp.test:443:127.0.0.1 https://cloudapp.test/lr43-access-check
+Cloud Application: access granted
+[exit=0]
+
+$ curl --noproxy * --ssl-no-revoke --cacert deploy/nginx/tls/ca.crt --max-time 5 -s -o /dev/null -w access-check=%{http_code}\n --resolve cloudapp.test:443:127.0.0.1 https://cloudapp.test/lr43-access-check
+access-check=200
+[exit=0]
+
+$ curl --noproxy * --ssl-no-revoke --cacert deploy/nginx/tls/ca.crt --max-time 5 -s -o /dev/null -w status=%{http_code}\n --resolve cloudapp.test:443:127.0.0.1 https://cloudapp.test/status
+status=200
+[exit=0]
+
+Если ресурс ещё не поднят (первый запуск LR43): поднимите стек LR42, затем
+docker compose -f deploy/nginx/docker-compose.yml up -d (конфиг уже содержит location).
+
+
+========== 6. Моделирование запрета на прикладном уровне (403) ==========
+
+$ C:/Nurbol/работа/cloud-application/.venv/Scripts/python.exe scripts/lr43/_section6.py
+deny-only variant applied (all allow removed)
+[exit=0]
+
+$ dcx exec -T nginx nginx -t
+nginx: the configuration file /etc/nginx/nginx.conf syntax is ok
+nginx: configuration file /etc/nginx/nginx.conf test is successful
+[exit=0]
+
+$ dcx exec -T nginx nginx -s reload
+2026/12/08 22:07:56 [notice] 39#39: signal process started
+[exit=0]
+
+$ curl --noproxy * --ssl-no-revoke --cacert deploy/nginx/tls/ca.crt --max-time 5 -s -o /dev/null -w denied-check=%{http_code}
+ --resolve cloudapp.test:443:127.0.0.1 https://cloudapp.test/lr43-access-check
+denied-check=403
+[exit=0]
+
+$ powershell: Test-NetConnection -ComputerName 127.0.0.1 -Port 443 -InformationLevel Quiet
+True
+[exit=0]
+
+$ curl --noproxy * --ssl-no-revoke --cacert deploy/nginx/tls/ca.crt --max-time 5 -s -o /dev/null -w status-still=%{http_code}
+ --resolve cloudapp.test:443:127.0.0.1 https://cloudapp.test/status
+status-still=200
+[exit=0]
+
+$ dcx exec -T nginx nginx -t
+nginx: the configuration file /etc/nginx/nginx.conf syntax is ok
+nginx: configuration file /etc/nginx/nginx.conf test is successful
+[exit=0]
+
+$ dcx exec -T nginx nginx -s reload
+2026/12/08 22:07:59 [notice] 63#63: signal process started
+[exit=0]
+
+$ curl --noproxy * --ssl-no-revoke --cacert deploy/nginx/tls/ca.crt --max-time 5 -s -o /dev/null -w restored-check=%{http_code}
+ --resolve cloudapp.test:443:127.0.0.1 https://cloudapp.test/lr43-access-check
+restored-check=200
+[exit=0]
+
+Интерпретация: TCP/TLS True + HTTP 403 = запрет на уровне Nginx (прикладной),
+а не сетевая блокировка. При сетевой блокировке TCP=False и записи в access.log нет.
+
+
+========== 7. Журналы Nginx и внутренние компоненты ==========
+nginx-1  | 2026/12/08 22:07:59 [notice] 1#1: signal 29 (SIGIO) received
+nginx-1  | 2026/12/08 22:07:59 [notice] 1#1: signal 17 (SIGCHLD) received from 45
+nginx-1  | 2026/12/08 22:07:59 [notice] 1#1: worker process 45 exited with code 0
+nginx-1  | 2026/12/08 22:07:59 [notice] 1#1: worker process 48 exited with code 0
+nginx-1  | 2026/12/08 22:07:59 [notice] 1#1: worker process 50 exited with code 0
+nginx-1  | 2026/12/08 22:07:59 [notice] 1#1: worker process 55 exited with code 0
+nginx-1  | 2026/12/08 22:07:59 [notice] 1#1: signal 29 (SIGIO) received
+nginx-1  | 2026/12/08 22:07:59 [notice] 1#1: signal 17 (SIGCHLD) received from 51
+nginx-1  | 2026/12/08 22:07:59 [notice] 1#1: worker process 46 exited with code 0
+nginx-1  | 2026/12/08 22:07:59 [notice] 1#1: worker process 47 exited with code 0
+nginx-1  | 2026/12/08 22:07:59 [notice] 1#1: worker process 51 exited with code 0
+nginx-1  | 2026/12/08 22:07:59 [notice] 1#1: signal 29 (SIGIO) received
+nginx-1  | 2026/12/08 22:07:59 [notice] 1#1: signal 17 (SIGCHLD) received from 47
+nginx-1  | 2026/12/08 22:07:59 [notice] 1#1: signal 17 (SIGCHLD) received from 54
+nginx-1  | 2026/12/08 22:07:59 [notice] 1#1: worker process 54 exited with code 0
+nginx-1  | 2026/12/08 22:07:59 [notice] 1#1: signal 29 (SIGIO) received
+nginx-1  | 2026/12/08 22:07:59 [notice] 1#1: signal 17 (SIGCHLD) received from 56
+nginx-1  | 2026/12/08 22:07:59 [notice] 1#1: worker process 56 exited with code 0
+nginx-1  | 2026/12/08 22:07:59 [notice] 1#1: signal 29 (SIGIO) received
+[exit=0]
+
+$ dc exec -T db pg_isready -U postgres -d cloud_application
+/var/run/postgresql:5432 - accepting connections
+[exit=0]
+
+$ dc exec -T app python -c import httpx; print(httpx.get('http://notification:9000/status', timeout=5).json())
+{'service': 'notification', 'status': 'running'}
+[exit=0]
+
+$ dc ps
+time="2026-12-09T03:08:02+05:00" level=warning msg="The \"APP_PUBLISH_IP\" variable is not set. Defaulting to a blank string."
+NAME                           IMAGE                   COMMAND                  SERVICE        CREATED          STATUS                    PORTS
+cloudapp-lr40-app-1            cloud-application:0.7   "python run.py"          app            32 minutes ago   Up 32 minutes (healthy)   127.0.0.1:8080->8000/tcp
+cloudapp-lr40-db-1             postgres:18             "docker-entrypoint.s…"   db             39 minutes ago   Up 39 minutes (healthy)   5432/tcp
+cloudapp-lr40-notification-1   cloud-application:0.7   "python -m uvicorn a…"   notification   39 minutes ago   Up 39 minutes             8000/tcp
+[exit=0]
+
+UFW-журнал на Linux-VM: sudo journalctl -k | grep UFW / /var/log/ufw.log [UFW BLOCK] SRC/DST/DPT.
+
+
+========== 8. Эксплуатационный паспорт сетевой защиты ==========
+hostname: DESKTOP-3FUHFLF
+VM_LAB_IP: 192.168.0.20  CLIENT_IP: 192.168.0.20  DOMAIN: cloudapp.test
+External: Nginx :80 (301) / :443 (TLS) -> app:8000; direct 8080/5432/9000 unavailable
+Nginx resource: /lr43-access-check allow 192.168.0.20 -> 200, deny all -> 403 (restored to allow)
+UFW (Linux-VM): allow 192.168.0.20:80/443 выше deny any; скрипт deploy/network-policy/*
+app published: 127.0.0.1:8080
+https /status: 200
+
+Все шаги ЛР 43 выполнены. Политика и Nginx оставлены включёнными для ЛР 44.

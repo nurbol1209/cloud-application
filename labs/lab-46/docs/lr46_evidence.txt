@@ -1,0 +1,53 @@
+
+
+========== 1. Комплект тестовой документации ==========
+
+$ ls -la docs/testing/
+total 36
+drwxr-xr-x 1 Thunderobot 197121    0 Dec  9 03:14 .
+drwxr-xr-x 1 Thunderobot 197121    0 Dec  9 03:32 ..
+-rw-r--r-- 1 Thunderobot 197121 3583 Dec  9 03:14 test-cases.md
+-rw-r--r-- 1 Thunderobot 197121 2125 Dec  9 03:14 test-data.md
+-rw-r--r-- 1 Thunderobot 197121 4300 Dec  9 03:14 test-plan.md
+-rw-r--r-- 1 Thunderobot 197121 1472 Dec  9 03:14 test-results.md
+[exit=0]
+test-plan.md: OK
+test-cases.md: OK
+test-data.md: OK
+test-results.md: OK
+
+$ grep -c TC-001 docs/testing/test-cases.md
+2
+[exit=0]
+
+$ grep -n REQ-0 docs/testing/test-plan.md
+22:| REQ-01 | Приложение доступно: `GET /status` возвращает 200 и JSON `status="ok"` | TC-001 |
+23:| REQ-02 | HTTPS проверяется по учебному CA без `-k`/`verify=False`, схема соединения — `https` | TC-002 |
+24:| REQ-03 | Swagger UI (`/docs`) и OpenAPI (`/openapi.json`) доступны, содержат `/status` | TC-003 (две под-проверки) |
+25:| REQ-04 | `GET /services/{id}` существующего сервиса возвращает 200 и поля записи | TC-004 |
+26:| REQ-05 | `POST /services` с корректными данными создаёт запись (201) и она читается по GET | TC-005 |
+27:| REQ-06 | `GET /services/{id}` несуществующего id возвращает 404 (ожидаемая ошибка, не дефект) | TC-006 |
+28:| REQ-07 | Некорректные/граничные данные `POST /services` отклоняются (422), записи не создаются | TC-007 (варианты TD-02…TD-06) |
+29:| REQ-08 | Защищённый ресурс `GET /auth/me` без токена возвращает 401 с полем `detail` | TC-008 |
+31:Дополнительно (самостоятельное задание ЛР 46, выполняется в ЛР 47 как СРСП): фильтрация `GET /services?status=running` и `DELETE /services/{id}` учебной записи — TC-009/TC-010, REQ-09.
+[exit=0]
+
+
+========== 2. Пробный TC-001 (HTTPS /status по учебному CA) ==========
+
+$ curl --ssl-no-revoke --noproxy * --cacert C:/Nurbol/работа/cloud-application/labs/lab-46/../lab-42/deploy/nginx/tls/ca.crt --max-time 5 -s --resolve cloudapp.test:443:127.0.0.1 https://cloudapp.test/status
+{"status":"ok","service":"CloudApplication","environment":"production","debug":false,"api_prefix":"/api"}[exit=0]
+
+$ curl --ssl-no-revoke --noproxy * --cacert C:/Nurbol/работа/cloud-application/labs/lab-46/../lab-42/deploy/nginx/tls/ca.crt --max-time 5 -s -o /dev/null -w code=%{http_code} scheme=%{scheme} size=%{size_download}\n --resolve cloudapp.test:443:127.0.0.1 https://cloudapp.test/status
+code=200 scheme=https size=105
+[exit=0]
+
+
+========== 3. Пробный TC-006 без токена (ожидается 401; с токеном в LR47 - 404) ==========
+
+$ curl --ssl-no-revoke --noproxy * --cacert C:/Nurbol/работа/cloud-application/labs/lab-46/../lab-42/deploy/nginx/tls/ca.crt --max-time 5 -s -o /dev/null -w anon code=%{http_code}\n --resolve cloudapp.test:443:127.0.0.1 https://cloudapp.test/services/999999
+anon code=401
+[exit=0]
+
+В ЛР47 с токеном admin тот же запрос даёт 404 (PASS). Здесь фиксируется предусловие авторизации.
+Остальные TC намеренно NOT RUN до ЛР 47 (см. docs/testing/test-results.md).

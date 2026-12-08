@@ -1,0 +1,25 @@
+============================= test session starts =============================
+platform win32 -- Python 3.13.14, pytest-9.2.0, pluggy-1.7.0 -- C:\Nurbol\работа\cloud-application\.venv\Scripts\python.exe
+cachedir: .pytest_cache
+rootdir: C:\Nurbol\работа\cloud-application\labs\lab-48
+configfile: pyproject.toml
+plugins: anyio-4.16.0
+collecting ... collected 1 item
+
+labs\lab-48\tests\test_lr48_api.py::test_tc001_status FAILED             [100%]
+
+================================== FAILURES ===================================
+______________________________ test_tc001_status ______________________________
+
+client = <httpx.Client object at 0x0000027774D10830>
+
+    def test_tc001_status(client):
+        response = client.get("/status")
+>       assert response.status_code == 201
+E       assert 200 == 201
+E        +  where 200 = <Response [200 OK]>.status_code
+
+labs\lab-48\tests\test_lr48_api.py:55: AssertionError
+=========================== short test summary info ===========================
+FAILED labs\lab-48\tests\test_lr48_api.py::test_tc001_status - assert 200 == 201
+============================== 1 failed in 0.26s ==============================

@@ -1,0 +1,31 @@
+.venv/
+.venv-check/
+__pycache__/
+*.pyc
+.env
+.vscode/
+*.db
+storage/
+certs/*.pem
+secrets/*
+!secrets/README.md
+.ruff_cache/
+.mypy_cache/
+
+# Profiling artifacts
+*.prof
+
+# Runtime secrets for container lab (never commit)
+runtime/
+
+# ЛР 42: закрытые ключи TLS (CA и сервера) не коммитятся
+deploy/nginx/tls/ca.key
+deploy/nginx/tls/ca.srl
+deploy/nginx/tls/cloudapp.key
+deploy/nginx/tls/cloudapp.csr
+
+# ЛР 43: закрытые ключи не коммитятся
+deploy/nginx/tls/ca.key
+deploy/nginx/tls/cloudapp.key
+deploy/nginx/tls/ca.srl
+deploy/nginx/tls/cloudapp.csr

@@ -1,0 +1,273 @@
+
+
+========== 1. Исходная система и существующие копии (LR44) ==========
+
+$ dc ps
+time="2026-12-09T03:14:06+05:00" level=warning msg="The \"APP_PUBLISH_IP\" variable is not set. Defaulting to a blank string."
+NAME                           IMAGE                   COMMAND                  SERVICE        CREATED          STATUS                    PORTS
+cloudapp-lr40-app-1            cloud-application:0.7   "python run.py"          app            38 minutes ago   Up 38 minutes (healthy)   127.0.0.1:8080->8000/tcp
+cloudapp-lr40-db-1             postgres:18             "docker-entrypoint.s…"   db             45 minutes ago   Up 45 minutes (healthy)   5432/tcp
+cloudapp-lr40-notification-1   cloud-application:0.7   "python -m uvicorn a…"   notification   45 minutes ago   Up 45 minutes             8000/tcp
+[exit=0]
+Database: cloud_application User: postgres
+
+$ dc exec -T db psql -U postgres -d cloud_application -c SELECT * FROM lr44_lab.backup_test ORDER BY id;
+ id |               description               |          created_at          
+----+-----------------------------------------+------------------------------
+  1 | Cloud Application: контрольная запись 1 | 2026-12-08 22:13:50.15309+00
+  2 | Cloud Application: контрольная запись 2 | 2026-12-08 22:13:50.15309+00
+  3 | Cloud Application: контрольная запись 3 | 2026-12-08 22:13:50.15309+00
+(3 rows)
+
+[exit=0]
+total 0
+
+
+========== 2. Эталон: ожидаемые данные, структура, архив, SHA-256 ==========
+Verification directory: C:/Nurbol/работа/cloud-application/labs/lab-45/backups/lr45_20261208T221407Z
+
+$ cat C:/Nurbol/работа/cloud-application/labs/lab-45/backups/lr45_20261208T221407Z/expected_records.csv
+id,description,created_at_utc
+1,Cloud Application: контрольная запись 1,2026-12-08 22:13:50.15309
+2,Cloud Application: контрольная запись 2,2026-12-08 22:13:50.15309
+3,Cloud Application: контрольная запись 3,2026-12-08 22:13:50.15309
+[exit=0]
+
+$ cat C:/Nurbol/работа/cloud-application/labs/lab-45/backups/lr45_20261208T221407Z/expected_count.txt
+3
+[exit=0]
+
+$ cat C:/Nurbol/работа/cloud-application/labs/lab-45/backups/lr45_20261208T221407Z/expected_structure.csv
+ordinal_position,column_name,data_type,is_nullable,is_identity,identity_generation,character_maximum_length,column_default
+1,id,integer,NO,YES,ALWAYS,,
+2,description,character varying,NO,NO,,200,
+3,created_at,timestamp with time zone,YES,NO,,,CURRENT_TIMESTAMP
+[exit=0]
+Reference backup created
+-rw------- 1 Thunderobot 197121 26K Dec  9 03:14 C:/Nurbol/работа/cloud-application/labs/lab-45/backups/lr45_20261208T221407Z/cloudapp_reference.dump
+Reference archive exists
+
+$ cat C:/Nurbol/работа/cloud-application/labs/lab-45/backups/lr45_20261208T221407Z/SHA256SUMS
+c52319e9777f5d99f70f6edbeb9863d8cb7b85d86b65950dcccade0e78cb5d1d  cloudapp_reference.dump
+ed97370e9c9d3940a50cfb82e443260bba716e8f3d0c8a1f1f1687120e673d48  expected_records.csv
+1121cfccd5913f0a63fec40a6ffd44ea64f9dc135c66634ba001d10bcf4302a2  expected_count.txt
+9d66740475e182e73392a69a441966856f2c56f5b663a0eb1fa54e2f6ac069a1  expected_structure.csv
+[exit=0]
+
+$ check_sums C:/Nurbol/работа/cloud-application/labs/lab-45/backups/lr45_20261208T221407Z
+cloudapp_reference.dump: OK
+expected_records.csv: OK
+expected_count.txt: OK
+expected_structure.csv: OK
+[exit=0]
+sha256 check exit above should be 0 for reference set.
+
+
+========== 3. Состав архива и моделирование повреждений ==========
+
+$ head -n 12 C:/Nurbol/работа/cloud-application/labs/lab-45/backups/lr45_20261208T221407Z/archive_contents.txt
+;
+; Archive created at 2026-12-08 22:14:09 UTC
+;     dbname: cloud_application
+;     TOC Entries: 83
+;     Compression: gzip
+;     Dump Version: 1.16-0
+;     Format: CUSTOM
+;     Integer: 4 bytes
+;     Offset: 8 bytes
+;     Dumped from database version: 18.7 (Debian 18.7-1.pgdg13+5)
+;     Dumped by pg_dump version: 18.7 (Debian 18.7-1.pgdg13+5)
+;
+[exit=0]
+
+$ grep lr44_lab C:/Nurbol/работа/cloud-application/labs/lab-45/backups/lr45_20261208T221407Z/archive_contents.txt
+6; 2615 17409 SCHEMA - lr44_lab postgres
+239; 1259 17411 TABLE lr44_lab backup_test postgres
+238; 1259 17410 SEQUENCE lr44_lab backup_test_id_seq postgres
+3558; 0 17411 TABLE DATA lr44_lab backup_test postgres
+3573; 0 0 SEQUENCE SET lr44_lab backup_test_id_seq postgres
+3386; 2606 17418 CONSTRAINT lr44_lab backup_test backup_test_pkey postgres
+[exit=0]
+
+$ wc -l C:/Nurbol/работа/cloud-application/labs/lab-45/backups/lr45_20261208T221407Z/archive_contents.txt
+94 C:/Nurbol/работа/cloud-application/labs/lab-45/backups/lr45_20261208T221407Z/archive_contents.txt
+[exit=0]
+
+modified copy sha256 check (ожидается FAILED):
+cloudapp_reference.dump: FAILED
+sha256sum: WARNING: 1 computed checksum did NOT match
+modified exit=1
+modified --list exit=0 (может быть 0: хвост не ломает TOC)
+header bytes BROKEN written
+
+corrupted copy sha256 check (ожидается FAILED):
+cloudapp_reference.dump: FAILED
+sha256sum: WARNING: 1 computed checksum did NOT match
+corrupted exit=1
+corrupted --list exit=1 (ожидается ошибка)
+-rw------- 1 Thunderobot 197121 26200 Dec  9 03:14 C:/Nurbol/работа/cloud-application/labs/lab-45/backups/lr45_20261208T221407Z/cloudapp_reference.dump
+-rw------- 1 Thunderobot 197121 26200 Dec  9 03:14 C:/Nurbol/работа/cloud-application/labs/lab-45/backups/lr45_20261208T221407Z/corrupted/cloudapp_reference.dump
+-rw------- 1 Thunderobot 197121 26222 Dec  9 03:14 C:/Nurbol/работа/cloud-application/labs/lab-45/backups/lr45_20261208T221407Z/modified/cloudapp_reference.dump
+
+Решение о допуске изменённой/повреждённой копии: НЕ ДОПУСКАЕТСЯ независимо от --list.
+
+$ check_sums C:/Nurbol/работа/cloud-application/labs/lab-45/backups/lr45_20261208T221407Z
+cloudapp_reference.dump: OK
+expected_records.csv: OK
+expected_count.txt: OK
+expected_structure.csv: OK
+[exit=0]
+Оригинал SHA-256 повторно OK (см. выше).
+
+
+========== 4. Контрольное восстановление и сверка эталона ==========
+Source database: cloud_application
+Verification database: cloudapp_lr45_20261209_031411
+
+$ dc exec -T db psql -U postgres -d cloudapp_lr45_20261209_031411 -c SELECT current_database();
+       current_database        
+-------------------------------
+ cloudapp_lr45_20261209_031411
+(1 row)
+
+[exit=0]
+Control restore: SUCCESS (duration 1s)
+
+$ tail -n 15 C:/Nurbol/работа/cloud-application/labs/lab-45/backups/lr45_20261208T221407Z/restore.log
+pg_restore: creating CONSTRAINT "public.service_types service_types_pkey"
+pg_restore: creating CONSTRAINT "public.services services_pkey"
+pg_restore: creating CONSTRAINT "public.stored_objects stored_objects_pkey"
+pg_restore: creating CONSTRAINT "public.auth_sessions uq_auth_sessions_token"
+pg_restore: creating CONSTRAINT "public.permissions uq_permissions_code"
+pg_restore: creating CONSTRAINT "public.roles uq_roles_name"
+pg_restore: creating CONSTRAINT "public.service_types uq_service_types_name"
+pg_restore: creating CONSTRAINT "public.stored_objects uq_stored_objects_storage_name"
+pg_restore: creating CONSTRAINT "public.users uq_users_username"
+pg_restore: creating CONSTRAINT "public.users users_pkey"
+pg_restore: creating FK CONSTRAINT "public.auth_sessions auth_sessions_user_id_fkey"
+pg_restore: creating FK CONSTRAINT "public.users fk_users_role_id_roles"
+pg_restore: creating FK CONSTRAINT "public.role_permissions role_permissions_permission_id_fkey"
+pg_restore: creating FK CONSTRAINT "public.role_permissions role_permissions_role_id_fkey"
+pg_restore: creating FK CONSTRAINT "public.services services_type_id_fkey"
+[exit=0]
+
+$ dc exec -T db psql -U postgres -d cloudapp_lr45_20261209_031411 -c \dn
+       List of schemas
+   Name   |       Owner       
+----------+-------------------
+ lr44_lab | postgres
+ public   | pg_database_owner
+(2 rows)
+
+[exit=0]
+
+$ dc exec -T db psql -U postgres -d cloudapp_lr45_20261209_031411 -c \dt lr44_lab.*
+              List of tables
+  Schema  |    Name     | Type  |  Owner   
+----------+-------------+-------+----------
+ lr44_lab | backup_test | table | postgres
+(1 row)
+
+[exit=0]
+
+$ dc exec -T db psql -U postgres -d cloudapp_lr45_20261209_031411 -c \d+ lr44_lab.backup_test
+                                                            Table "lr44_lab.backup_test"
+   Column    |           Type           | Collation | Nullable |           Default            | Storage  | Compression | Stats target | Description 
+-------------+--------------------------+-----------+----------+------------------------------+----------+-------------+--------------+-------------
+ id          | integer                  |           | not null | generated always as identity | plain    |             |              | 
+ description | character varying(200)   |           | not null |                              | extended |             |              | 
+ created_at  | timestamp with time zone |           |          | CURRENT_TIMESTAMP            | plain    |             |              | 
+Indexes:
+    "backup_test_pkey" PRIMARY KEY, btree (id)
+Not-null constraints:
+    "backup_test_id_not_null" NOT NULL "id"
+    "backup_test_description_not_null" NOT NULL "description"
+Access method: heap
+
+[exit=0]
+Structure verification: PASS
+Record count: PASS
+Data verification: PASS
+
+
+========== 5. Ограничения целостности (verify-constraints.sql) ==========
+
+$ dc exec -T db psql -U postgres -d cloudapp_lr45_20261209_031411 -c SELECT constraint_name, constraint_type FROM information_schema.table_constraints WHERE table_schema='lr44_lab' AND table_name='backup_test' ORDER BY constraint_name;
+         constraint_name          | constraint_type 
+----------------------------------+-----------------
+ backup_test_description_not_null | CHECK
+ backup_test_id_not_null          | CHECK
+ backup_test_pkey                 | PRIMARY KEY
+(3 rows)
+
+[exit=0]
+
+$ dc exec -T db psql -U postgres -d cloudapp_lr45_20261209_031411 -c SELECT conname, pg_get_constraintdef(oid) FROM pg_constraint WHERE conrelid = 'lr44_lab.backup_test'::regclass;
+             conname              | pg_get_constraintdef 
+----------------------------------+----------------------
+ backup_test_description_not_null | NOT NULL description
+ backup_test_id_not_null          | NOT NULL id
+ backup_test_pkey                 | PRIMARY KEY (id)
+(3 rows)
+
+[exit=0]
+NOTICE:  NOT NULL verification: PASS
+NOTICE:  Primary key verification: PASS
+NOTICE:  Identity verification: PASS, new id = 5
+
+$ dc exec -T db psql -U postgres -d cloudapp_lr45_20261209_031411 -c SELECT COUNT(*) FROM lr44_lab.backup_test;
+ count 
+-------
+     3
+(1 row)
+
+[exit=0]
+
+
+========== 6. Автоматизированная проверка verify-backup.sh ==========
+
+$ bash -n scripts/verify-backup.sh
+[exit=0]
+
+$ bash scripts/verify-backup.sh C:/Nurbol/работа/cloud-application/labs/lab-45/backups/lr45_20261208T221407Z
+Cloud Application backup verification
+Started: 2026-12-08T22:14:17Z
+Archive: C:/Nurbol/работа/cloud-application/labs/lab-45/backups/lr45_20261208T221407Z/cloudapp_reference.dump
+Results: C:/Nurbol/работа/cloud-application/labs/lab-45/backups/lr45_20261208T221407Z/run_8cRze76m
+DB: cloud_application user: postgres
+Required files: PASS
+cloudapp_reference.dump: OK
+expected_records.csv: OK
+expected_count.txt: OK
+expected_structure.csv: OK
+SHA-256 verification: PASS
+Archive inspection: PASS
+Verification database: cloudapp_lr45_1796768058_31894
+Control restore: PASS
+Restore duration: 0 seconds
+Record count: PASS
+Data verification: PASS
+Structure verification: PASS
+NOTICE:  NOT NULL verification: PASS
+NOTICE:  Primary key verification: PASS
+NOTICE:  Identity verification: PASS, new id = 5
+Constraints check: done (см. constraints.log)
+Verification database kept for inspection: cloudapp_lr45_1796768058_31894
+Report: C:/Nurbol/работа/cloud-application/labs/lab-45/backups/lr45_20261208T221407Z/run_8cRze76m/report.txt
+Overall result: PASS
+[exit=0]
+
+$ dc exec -T app python -c import urllib.request; print(urllib.request.urlopen('http://127.0.0.1:8000/status', timeout=3).read().decode())
+{"status":"ok","service":"CloudApplication","environment":"production","debug":false,"api_prefix":"/api"}
+[exit=0]
+
+$ dc ps
+time="2026-12-09T03:14:21+05:00" level=warning msg="The \"APP_PUBLISH_IP\" variable is not set. Defaulting to a blank string."
+NAME                           IMAGE                   COMMAND                  SERVICE        CREATED          STATUS                    PORTS
+cloudapp-lr40-app-1            cloud-application:0.7   "python run.py"          app            39 minutes ago   Up 39 minutes (healthy)   127.0.0.1:8080->8000/tcp
+cloudapp-lr40-db-1             postgres:18             "docker-entrypoint.s…"   db             45 minutes ago   Up 45 minutes (healthy)   5432/tcp
+cloudapp-lr40-notification-1   cloud-application:0.7   "python -m uvicorn a…"   notification   45 minutes ago   Up 45 minutes             8000/tcp
+[exit=0]
+
+CHECK_DIR=C:/Nurbol/работа/cloud-application/labs/lab-45/backups/lr45_20261208T221407Z CHECK_DB=cloudapp_lr45_20261209_031411
+Все шаги ЛР 45 выполнены. Протокол - в C:/Nurbol/работа/cloud-application/labs/lab-45/backups/lr45_20261208T221407Z (run_*/report.txt).

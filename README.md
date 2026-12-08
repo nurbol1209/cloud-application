@@ -1,4 +1,4 @@
-# Cloud Application — лабораторные работы 1–42
+# Cloud Application — лабораторные работы 1–48
 
 Учебный сквозной проект по дисциплине «Управление работами и
 разработка программного обеспечения облачных систем».
@@ -7,13 +7,13 @@
 журналированием, статическим контролем качества и профилированием.
 
 Каждая папка `labs/lab-NN` — самостоятельный снимок проекта на момент
-соответствующей лабораторной работы. Последняя версия — `labs/lab-42`
+соответствующей лабораторной работы. Последняя версия — `labs/lab-48`
 (ЛР 38 в комплекте заданий отсутствует, нумерация сохранена).
 
 ## Требования
 
 - Python 3.13+
-- Docker (для лабораторных 26–42; конфигурация проверяется и без него)
+- Docker (для лабораторных 26–48; конфигурация проверяется и без него)
 - Visual Studio Code с расширениями Python и Ruff
 - Git
 
@@ -26,8 +26,8 @@
    ```powershell
    python -m venv .venv
    .\.venv\Scripts\Activate.ps1
-   python -m pip install -r labs\lab-42\requirements.txt
-   python -m pip install -r labs\lab-42\requirements-dev.txt
+   python -m pip install -r labs\lab-48\requirements.txt
+   python -m pip install -r labs\lab-48\requirements-dev.txt
    ```
 
 3. Выберите интерпретатор `.venv` (`Ctrl+Shift+P` →
@@ -35,7 +35,7 @@
 4. Подготовьте локальные секреты и SQLite-базу в нужной лабораторной:
 
    ```powershell
-   cd labs\lab-42
+   cd labs\lab-48
    python scripts\init_secrets.py
    python scripts\init_db.py
    python scripts\init_access.py
@@ -53,7 +53,7 @@
 ## Проверка качества
 
 ```powershell
-cd labs\lab-42
+cd labs\lab-48
 .\scripts\check_quality.ps1
 ```
 
@@ -117,6 +117,12 @@ python scripts\benchmark_scaling.py
 | 40 | Настройка сетевых ограничений | [lab-40](labs/lab-40/README.md) |
 | 41 | Резервное копирование и восстановление базы данных | [lab-41](labs/lab-41/README.md) |
 | 42 | Настройка reverse proxy и HTTPS | [lab-42](labs/lab-42/README.md) |
+| 43 | Настройка сетевых ограничений (UFW + Nginx) | [lab-43](labs/lab-43/README.md) |
+| 44 | Резервное копирование и восстановление базы данных | [lab-44](labs/lab-44/README.md) |
+| 45 | Проверка целостности резервных копий и контроль восстановления | [lab-45](labs/lab-45/README.md) |
+| 46 | Разработка плана и сценариев тестирования | [lab-46](labs/lab-46/README.md) |
+| 47 | Функциональное и API-тестирование | [lab-47](labs/lab-47/README.md) |
+| 48 | Автоматизация тестирования | [lab-48](labs/lab-48/README.md) |
 
 Для ЛР 39 полный отчёт оформлен в Word:
 [lr39_report.docx](labs/lab-39/docs/lr39_report.docx)
@@ -130,7 +136,17 @@ python scripts\benchmark_scaling.py
 свидетельства запусков — lr40_evidence.txt, lr41_evidence.txt,
 lr42_evidence.txt в соответствующих папках docs/.
 
-## Структура проекта (lab-42)
+Для ЛР 43–48 полные отчёты также оформлены в Word:
+[lr43_report.docx](labs/lab-43/docs/lr43_report.docx),
+[lr44_report.docx](labs/lab-44/docs/lr44_report.docx),
+[lr45_report.docx](labs/lab-45/docs/lr45_report.docx),
+[lr46_report.docx](labs/lab-46/docs/lr46_report.docx),
+[lr47_report.docx](labs/lab-47/docs/lr47_report.docx),
+[lr48_report.docx](labs/lab-48/docs/lr48_report.docx).
+Тестовая документация: `labs/lab-46/docs/testing/` (план, TC, TD),
+выполнение в ЛР 47 и автоматизация (`labs/lab-48/tests/`) — в папках lab-47/lab-48.
+
+## Структура проекта (lab-48)
 
 ```text
 app/
@@ -145,9 +161,9 @@ app/
   middleware/                 request_id и журналирование
 migrations/                   Alembic
 scripts/                      инициализация, проверки, benchmark
-scripts/lr35 … lr37, lr40 … lr42/  сценарии лабораторных работ
+scripts/lr35 … lr37, lr40 … lr48/  сценарии лабораторных работ
 deploy/                       внешние конфигурации и unit-файлы systemd
-docs/                         свидетельства выполнения, отчёты ЛР 39–42
+docs/                         свидетельства выполнения, отчёты ЛР 39–48
 compose.yaml                  PostgreSQL + app + migrate + notification
 Dockerfile                    образ cloud-application:0.7
 pyproject.toml                конфигурация Ruff

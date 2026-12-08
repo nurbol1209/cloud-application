@@ -1,0 +1,407 @@
+
+
+========== 1. Состояние системы и параметры PostgreSQL ==========
+
+$ dc ps
+time="2026-12-09T03:13:46+05:00" level=warning msg="The \"APP_PUBLISH_IP\" variable is not set. Defaulting to a blank string."
+NAME                           IMAGE                   COMMAND                  SERVICE        CREATED          STATUS                    PORTS
+cloudapp-lr40-app-1            cloud-application:0.7   "python run.py"          app            38 minutes ago   Up 38 minutes (healthy)   127.0.0.1:8080->8000/tcp
+cloudapp-lr40-db-1             postgres:18             "docker-entrypoint.s…"   db             44 minutes ago   Up 44 minutes (healthy)   5432/tcp
+cloudapp-lr40-notification-1   cloud-application:0.7   "python -m uvicorn a…"   notification   44 minutes ago   Up 44 minutes             8000/tcp
+[exit=0]
+
+$ dc exec -T db psql --version
+psql (PostgreSQL) 18.7 (Debian 18.7-1.pgdg13+5)
+[exit=0]
+
+$ dc exec -T db pg_isready -U postgres -d cloud_application
+/var/run/postgresql:5432 - accepting connections
+[exit=0]
+Database: cloud_application User: postgres
+
+$ dc exec -T db psql -U postgres -d cloud_application -c SELECT current_database(), current_user, now();
+ current_database  | current_user |              now              
+-------------------+--------------+-------------------------------
+ cloud_application | postgres     | 2026-12-08 22:13:48.183602+00
+(1 row)
+
+[exit=0]
+
+$ dc exec -T db psql -U postgres -d cloud_application -c \dt
+                List of tables
+ Schema |       Name       | Type  |  Owner   
+--------+------------------+-------+----------
+ public | alembic_version  | table | postgres
+ public | auth_sessions    | table | postgres
+ public | backup_test      | table | postgres
+ public | permissions      | table | postgres
+ public | role_permissions | table | postgres
+ public | roles            | table | postgres
+ public | service_types    | table | postgres
+ public | services         | table | postgres
+ public | stored_objects   | table | postgres
+ public | users            | table | postgres
+(10 rows)
+
+[exit=0]
+
+$ dc exec -T db psql -U postgres -d cloud_application -c SELECT pg_size_pretty(pg_database_size(current_database()));
+ pg_size_pretty 
+----------------
+ 8230 kB
+(1 row)
+
+[exit=0]
+
+$ dc exec -T db sh -c psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "\l"
+                                                         List of databases
+        Name         |  Owner   | Encoding | Locale Provider |  Collate   |   Ctype    | Locale | ICU Rules |   Access privileges   
+---------------------+----------+----------+-----------------+------------+------------+--------+-----------+-----------------------
+ cloud_application   | postgres | UTF8     | libc            | en_US.utf8 | en_US.utf8 |        |           | 
+ cloudapp_restore    | postgres | UTF8     | libc            | en_US.utf8 | en_US.utf8 |        |           | 
+ cloudapp_restore_v1 | postgres | UTF8     | libc            | en_US.utf8 | en_US.utf8 |        |           | 
+ cloudapp_restore_v2 | postgres | UTF8     | libc            | en_US.utf8 | en_US.utf8 |        |           | 
+ postgres            | postgres | UTF8     | libc            | en_US.utf8 | en_US.utf8 |        |           | 
+ template0           | postgres | UTF8     | libc            | en_US.utf8 | en_US.utf8 |        |           | =c/postgres          +
+                     |          |          |                 |            |            |        |           | postgres=CTc/postgres
+ template1           | postgres | UTF8     | libc            | en_US.utf8 | en_US.utf8 |        |           | =c/postgres          +
+                     |          |          |                 |            |            |        |           | postgres=CTc/postgres
+(7 rows)
+
+[exit=0]
+
+Постоянное хранилище: Docker Volume postgres_data (inspect Mounts ниже).
+time="2026-12-09T03:13:49+05:00" level=warning msg="The \"APP_PUBLISH_IP\" variable is not set. Defaulting to a blank string."
+
+$ docker inspect f9a5a06e45aaf0742f175e8f490be4d2979c37ac65e8126d890ba0172e0bdd71 --format {{json .Mounts}}
+[{"Type":"bind","Source":"C:\\Nurbol\\работа\\cloud-application\\labs\\lab-40\\docker\\postgres","Destination":"/docker-entrypoint-initdb.d","Mode":"ro","RW":false,"Propagation":"rprivate"},{"Type":"bind","Source":"C:\\Nurbol\\работа\\cloud-application\\labs\\lab-40\\secrets\\lab_db_password","Destination":"/run/secrets/lab_db_password","Mode":"","RW":false,"Propagation":"rprivate"},{"Type":"volume","Name":"cloudapp-lr40_postgres_data","Source":"/var/lib/docker/volumes/cloudapp-lr40_postgres_data/_data","Destination":"/var/lib/postgresql","Driver":"local","Mode":"rw","RW":true,"Propagation":""}]
+[exit=0]
+
+
+========== 2. Контрольная схема lr44_lab и таблица backup_test ==========
+
+$ dc exec -T db psql -v ON_ERROR_STOP=1 -U postgres -d cloud_application
+CREATE SCHEMA
+CREATE TABLE
+TRUNCATE TABLE
+INSERT 0 3
+ id |               description               |          created_at          
+----+-----------------------------------------+------------------------------
+  1 | Cloud Application: контрольная запись 1 | 2026-12-08 22:13:50.15309+00
+  2 | Cloud Application: контрольная запись 2 | 2026-12-08 22:13:50.15309+00
+  3 | Cloud Application: контрольная запись 3 | 2026-12-08 22:13:50.15309+00
+(3 rows)
+
+[exit=0]
+
+$ dc exec -T db psql -U postgres -d cloud_application -c SELECT COUNT(*) FROM lr44_lab.backup_test;
+ count 
+-------
+     3
+(1 row)
+
+[exit=0]
+
+
+========== 3. Резервные копии: Plain (.sql) и Custom (.dump) ==========
+SQL backup created: backups/cloudapp_20261209_031350.sql
+Custom backup created: backups/cloudapp_20261209_031350.dump
+-rw------- 1 Thunderobot 197121 26K Dec  9 03:13 backups/cloudapp_20261209_031350.dump
+-rw------- 1 Thunderobot 197121 18K Dec  9 03:13 backups/cloudapp_20261209_031350.sql
+
+$ head -n 15 backups/cloudapp_20261209_031350.sql
+--
+-- PostgreSQL database dump
+--
+
+\restrict jOggQV8IeK4FtzNcI8tknaGcHZCWBRnZZCqnXW0ZtGDkqv7cVjD096xjidjcHBh
+
+-- Dumped from database version 18.7 (Debian 18.7-1.pgdg13+5)
+-- Dumped by pg_dump version 18.7 (Debian 18.7-1.pgdg13+5)
+
+SET statement_timeout = 0;
+SET lock_timeout = 0;
+SET idle_in_transaction_session_timeout = 0;
+SET transaction_timeout = 0;
+SET client_encoding = 'UTF8';
+SET standard_conforming_strings = on;
+[exit=0]
+
+$ grep -n CREATE SCHEMA lr44_lab backups/cloudapp_20261209_031350.sql
+26:CREATE SCHEMA lr44_lab;
+[exit=0]
+SQL backup exists
+Custom backup exists
+
+Plain: текст SQL, восстанавливается psql; Custom: архив pg_restore, --list/выборочно.
+
+
+========== 4. Восстановление в тестовые базы (SQL и Custom) ==========
+Source: cloud_application Restore: cloudapp_lr44_restore SQL-restore: cloudapp_lr44_sql
+SET
+SET
+SET
+SET
+SET
+SET
+ set_config 
+------------
+ 
+(1 row)
+
+SET
+SET
+SET
+SET
+CREATE SCHEMA
+SET
+SET
+CREATE TABLE
+ALTER TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE SEQUENCE
+ALTER SEQUENCE
+CREATE TABLE
+CREATE SEQUENCE
+ALTER SEQUENCE
+CREATE TABLE
+CREATE SEQUENCE
+ALTER SEQUENCE
+CREATE TABLE
+CREATE TABLE
+CREATE SEQUENCE
+ALTER SEQUENCE
+CREATE TABLE
+CREATE SEQUENCE
+ALTER SEQUENCE
+CREATE TABLE
+CREATE SEQUENCE
+ALTER SEQUENCE
+CREATE TABLE
+CREATE SEQUENCE
+ALTER SEQUENCE
+CREATE TABLE
+CREATE SEQUENCE
+ALTER SEQUENCE
+ALTER TABLE
+ALTER TABLE
+ALTER TABLE
+ALTER TABLE
+ALTER TABLE
+ALTER TABLE
+ALTER TABLE
+ALTER TABLE
+COPY 3
+COPY 1
+COPY 0
+COPY 6
+COPY 6
+COPY 15
+COPY 4
+COPY 3
+COPY 3
+COPY 0
+COPY 0
+ setval 
+--------
+      3
+(1 row)
+
+ setval 
+--------
+      1
+(1 row)
+
+ setval 
+--------
+      6
+(1 row)
+
+ setval 
+--------
+      6
+(1 row)
+
+ setval 
+--------
+      4
+(1 row)
+
+ setval 
+--------
+      3
+(1 row)
+
+ setval 
+--------
+      3
+(1 row)
+
+ setval 
+--------
+      1
+(1 row)
+
+ setval 
+--------
+      1
+(1 row)
+
+ALTER TABLE
+ALTER TABLE
+ALTER TABLE
+ALTER TABLE
+ALTER TABLE
+ALTER TABLE
+ALTER TABLE
+ALTER TABLE
+ALTER TABLE
+ALTER TABLE
+ALTER TABLE
+ALTER TABLE
+ALTER TABLE
+ALTER TABLE
+ALTER TABLE
+ALTER TABLE
+ALTER TABLE
+ALTER TABLE
+ALTER TABLE
+ALTER TABLE
+ALTER TABLE
+ALTER TABLE
+SQL restore: done
+
+$ dc exec -T db psql -U postgres -d cloudapp_lr44_sql -c SELECT * FROM lr44_lab.backup_test ORDER BY id;
+ id |               description               |          created_at          
+----+-----------------------------------------+------------------------------
+  1 | Cloud Application: контрольная запись 1 | 2026-12-08 22:13:50.15309+00
+  2 | Cloud Application: контрольная запись 2 | 2026-12-08 22:13:50.15309+00
+  3 | Cloud Application: контрольная запись 3 | 2026-12-08 22:13:50.15309+00
+(3 rows)
+
+[exit=0]
+
+$ dc exec -T db pg_restore -U postgres -d cloudapp_lr44_restore --no-owner --no-privileges --exit-on-error --single-transaction
+[exit=0]
+Custom restore: done
+
+$ dc exec -T db psql -U postgres -d cloudapp_lr44_restore -c \dt
+                List of tables
+ Schema |       Name       | Type  |  Owner   
+--------+------------------+-------+----------
+ public | alembic_version  | table | postgres
+ public | auth_sessions    | table | postgres
+ public | backup_test      | table | postgres
+ public | permissions      | table | postgres
+ public | role_permissions | table | postgres
+ public | roles            | table | postgres
+ public | service_types    | table | postgres
+ public | services         | table | postgres
+ public | stored_objects   | table | postgres
+ public | users            | table | postgres
+(10 rows)
+
+[exit=0]
+
+$ dc exec -T db psql -U postgres -d cloudapp_lr44_restore -c SELECT * FROM lr44_lab.backup_test ORDER BY id;
+ id |               description               |          created_at          
+----+-----------------------------------------+------------------------------
+  1 | Cloud Application: контрольная запись 1 | 2026-12-08 22:13:50.15309+00
+  2 | Cloud Application: контрольная запись 2 | 2026-12-08 22:13:50.15309+00
+  3 | Cloud Application: контрольная запись 3 | 2026-12-08 22:13:50.15309+00
+(3 rows)
+
+[exit=0]
+
+$ dc exec -T db psql -U postgres -d cloudapp_lr44_restore -c SELECT COUNT(*) FROM lr44_lab.backup_test;
+ count 
+-------
+     3
+(1 row)
+
+[exit=0]
+
+
+========== 5. Моделирование потери данных и повторное восстановление ==========
+Working database: cloud_application
+Test database: cloudapp_lr44_restore
+Backup file: backups/cloudapp_20261209_031350.dump
+
+$ dc exec -T db psql -U postgres -d cloudapp_lr44_restore -c SELECT current_database();
+   current_database    
+-----------------------
+ cloudapp_lr44_restore
+(1 row)
+
+[exit=0]
+
+$ dc exec -T db psql -v ON_ERROR_STOP=1 -U postgres -d cloudapp_lr44_restore -c DELETE FROM lr44_lab.backup_test;
+DELETE 3
+[exit=0]
+
+$ dc exec -T db psql -U postgres -d cloudapp_lr44_restore -c SELECT COUNT(*) FROM lr44_lab.backup_test;
+ count 
+-------
+     0
+(1 row)
+
+[exit=0]
+
+$ dc exec -T db psql -U postgres -d cloud_application -c SELECT COUNT(*) FROM lr44_lab.backup_test;
+ count 
+-------
+     3
+(1 row)
+
+[exit=0]
+Re-restore with --clean: done
+
+$ dc exec -T db psql -U postgres -d cloudapp_lr44_restore -c SELECT * FROM lr44_lab.backup_test ORDER BY id;
+ id |               description               |          created_at          
+----+-----------------------------------------+------------------------------
+  1 | Cloud Application: контрольная запись 1 | 2026-12-08 22:13:50.15309+00
+  2 | Cloud Application: контрольная запись 2 | 2026-12-08 22:13:50.15309+00
+  3 | Cloud Application: контрольная запись 3 | 2026-12-08 22:13:50.15309+00
+(3 rows)
+
+[exit=0]
+
+Вывод: записи восстановлены из Custom-копии; основная БД не затронута.
+
+
+========== 6. Автоматизация, влияние момента копии (RPO), защита ==========
+
+$ bash -n scripts/backup.sh
+[exit=0]
+
+$ bash scripts/backup.sh
+Starting database backup (project=cloudapp-lr40, db=cloud_application)...
+Backup completed successfully
+File: /c/Nurbol/работа/cloud-application/labs/lab-44/backups/cloudapp_20261209_031358.dump
+-rw------- 1 Thunderobot 197121 26K Dec  9 03:13 /c/Nurbol/работа/cloud-application/labs/lab-44/backups/cloudapp_20261209_031358.dump
+fdd95093b5a4d0f564dd3afc5680707de4931d0e0ec8e6d3d2c1cb898f605726 *cloudapp_20261209_031358.dump
+[exit=0]
+total 77K
+-rw------- 1 Thunderobot 197121 26K Dec  9 03:13 cloudapp_20261209_031350.dump
+-rw------- 1 Thunderobot 197121 18K Dec  9 03:13 cloudapp_20261209_031350.sql
+-rw------- 1 Thunderobot 197121 26K Dec  9 03:13 cloudapp_20261209_031358.dump
+-rw------- 1 Thunderobot 197121  96 Dec  9 03:13 cloudapp_20261209_031358.dump.sha256
+
+RPO-эксперимент LR41: копия v1(1-3) / v2(1-5) / запись 6 без копии теряется.
+Здесь: .sql и .dump одной серии BACKUP_ID=20261209_031350 эквивалентны по контрольным данным.
+
+$ dc exec -T app python -c import urllib.request; print(urllib.request.urlopen('http://127.0.0.1:8000/status', timeout=3).read().decode())
+{"status":"ok","service":"CloudApplication","environment":"production","debug":false,"api_prefix":"/api"}
+[exit=0]
+
+$ dc ps
+time="2026-12-09T03:14:00+05:00" level=warning msg="The \"APP_PUBLISH_IP\" variable is not set. Defaulting to a blank string."
+NAME                           IMAGE                   COMMAND                  SERVICE        CREATED          STATUS                    PORTS
+cloudapp-lr40-app-1            cloud-application:0.7   "python run.py"          app            38 minutes ago   Up 38 minutes (healthy)   127.0.0.1:8080->8000/tcp
+cloudapp-lr40-db-1             postgres:18             "docker-entrypoint.s…"   db             45 minutes ago   Up 45 minutes (healthy)   5432/tcp
+cloudapp-lr40-notification-1   cloud-application:0.7   "python -m uvicorn a…"   notification   45 minutes ago   Up 45 minutes             8000/tcp
+[exit=0]
+
+Все шаги ЛР 44 выполнены. Стек и Nginx оставлены для ЛР 45.
+BACKUP_ID=20261209_031350 SQL=backups/cloudapp_20261209_031350.sql CUSTOM=backups/cloudapp_20261209_031350.dump

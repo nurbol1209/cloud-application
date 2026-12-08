@@ -29,3 +29,7 @@ Thumbs.db
 
 # Profiling artifacts
 *.prof
+
+# ЛР 48: виртуальное окружение тестов и кэши
+.venv-test/
+.pytest_cache/

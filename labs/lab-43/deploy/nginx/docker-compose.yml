@@ -1,0 +1,19 @@
+# ЛР 43: Nginx с диагностическим ресурсом /lr43-access-check.
+services:
+  nginx:
+    image: nginx:1.27-alpine
+    # container_name не задаём: имя генерирует compose-проект (без коллизий)
+    ports:
+      - "127.0.0.1:80:80"
+      - "127.0.0.1:443:443"
+    volumes:
+      - ./cloudapp.https.conf:/etc/nginx/conf.d/default.conf:ro
+      - ./tls:/etc/nginx/tls/cloudapp:ro
+      - ../../www:/var/www/cloudapp-lr43:ro
+    networks:
+      - cloud-network
+
+networks:
+  cloud-network:
+    external: true
+    name: cloudapp-lr40_cloud-network

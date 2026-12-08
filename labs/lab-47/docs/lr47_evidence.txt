@@ -1,0 +1,30 @@
+TC-001: PASS | expected=200 status=ok | actual=200 ok
+TC-002: PASS | expected=https 200 без -k | actual=scheme=https code=200
+TC-003a: PASS | expected=200 swagger-ui | actual=200
+TC-003b: PASS | expected=200 openapi + /status path | actual=200
+TC-008: PASS | expected=401 + detail без токена | actual=401
+login: OK (токен не выводится)
+TC-005: PASS | expected=201 + id | actual=201 id=4
+TC-004: PASS | expected=200 совпадение полей | actual=200 name='LR47 Test Service'
+TC-009: PASS | expected=200, только running | actual=200 n=4
+TC-006: PASS | expected=404 Service not found | actual=404 id=999999
+TC-007/TD-02: PASS | expected=422 | actual=422
+TC-007/TD-03: PASS | expected=422 | actual=422
+TC-007/TD-04: PASS | expected=422 | actual=422
+TC-007/TD-05: PASS | expected=201 | actual=201
+TC-007/TD-06: PASS | expected=422 | actual=422
+TC-007: PASS | expected=все варианты TD-02..TD-06 | actual=см. варианты выше
+TC-010: PASS | expected=DELETE 200, затем GET 404 | actual=del=200 get=404 id=4
+cleanup: удалено учебных записей через API: 1
+
+Сводка по TC:
+  TC-001: PASS (PASS)
+  TC-002: PASS (PASS)
+  TC-003: PASS (PASS, PASS)
+  TC-004: PASS (PASS)
+  TC-005: PASS (PASS)
+  TC-006: PASS (PASS)
+  TC-007: PASS (PASS, PASS, PASS, PASS, PASS, PASS)
+  TC-008: PASS (PASS)
+  TC-009: PASS (PASS)
+  TC-010: PASS (PASS)

@@ -1,0 +1,15 @@
+============================= test session starts =============================
+platform win32 -- Python 3.13.14, pytest-9.2.0, pluggy-1.7.0 -- C:\Nurbol\работа\cloud-application\.venv\Scripts\python.exe
+cachedir: .pytest_cache
+rootdir: C:\Nurbol\работа\cloud-application\labs\lab-48
+configfile: pyproject.toml
+plugins: anyio-4.16.0
+collecting ... collected 5 items
+
+labs\lab-48\tests\test_lr48_api.py::test_tc001_status PASSED             [ 20%]
+labs\lab-48\tests\test_lr48_api.py::test_tc002_https PASSED              [ 40%]
+labs\lab-48\tests\test_lr48_api.py::test_tc003_docs PASSED               [ 60%]
+labs\lab-48\tests\test_lr48_api.py::test_tc003_openapi PASSED            [ 80%]
+labs\lab-48\tests\test_lr48_api.py::test_tc008_unauthenticated PASSED    [100%]
+
+============================== 5 passed in 0.19s ==============================
